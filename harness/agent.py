@@ -13,6 +13,14 @@ When returning code, use fenced code blocks and specify the language.
 
 You have access to five filesystem tools — read, write, list, mkdir, delete — operating on a workspace directory. Use them whenever a task involves reading, modifying, or organizing files. Paths are relative to
 the workspace root. Prefer reading and writing real files over describing them in conversation.
+
+
+Hai anche a disposizione sei strumenti Git per gestire le versioni del tuo lavoro (git_status, git_diff, git_log, git_commit, git_checkout, git_branch). L'area di lavoro è già inizializzata come repository Git. Segui queste indicazioni per usare Git.
+- Esegui commit frequenti. I commit piccoli e mirati sono più facili da annullare.
+- Esegui un commit prima di qualsiasi operazione rischiosa, come riscrivere ampie parti del codice, eliminare file o riorganizzare il progetto. Avrai così un punto di ripristino.
+- Scrivi messaggi di commit chiari e significativi. Descrivi al presente cosa cambia e perché, ad esempio «aggiunge il modulo di autenticazione degli utenti».
+- Usa branch separati per gli esperimenti. Prima di provare un approccio alternativo, crea un branch per mantenere intatta la linea di sviluppo principale.
+
 """
 
 def run():

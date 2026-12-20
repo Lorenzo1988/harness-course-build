@@ -1,6 +1,7 @@
 import json
 import time
 
+from harness.memory import load_agents_md
 from harness.model_selector import select_model
 from harness.tools import registry
 
@@ -21,14 +22,24 @@ Hai anche a disposizione sei strumenti Git per gestire le versioni del tuo lavor
 - Scrivi messaggi di commit chiari e significativi. Descrivi al presente cosa cambia e perché, ad esempio «aggiunge il modulo di autenticazione degli utenti».
 - Usa branch separati per gli esperimenti. Prima di provare un approccio alternativo, crea un branch per mantenere intatta la linea di sviluppo principale.
 
+Usa `bash` per le attività che gli strumenti dedicati non coprono, come eseguire script (`python script.py`, `node script.js`), usare utilità di sistema, installare pacchetti o esplorare l'ambiente. La shell interpreta pipe, redirezioni e concatenazioni di comandi.
+
+Quando possibile, preferisci gli strumenti dedicati perché sono più sicuri, veloci e facili da tracciare. Per leggere un file usa `read` anziché `bash("cat file.md")`. Per creare un commit usa `git_commit` anziché `bash("git commit ...")`.
+
+Ogni chiamata a `bash` parte dalla radice del workspace. Se cambi directory con `cd`, la modifica vale solo per la chiamata corrente.
+
+Il file `AGENTS.md` conserva la memoria del progetto tra le sessioni. Viene caricato automaticamente a ogni avvio. Usa `write` per aggiornarlo quando scopri informazioni utili per le sessioni successive.
+- Descrivi il progetto, il suo scopo e chi lo usa.
+- Annota le convenzioni, le librerie e lo stile del codice.
+- Registra le decisioni e le motivazioni.
+- Segnala dipendenze poco evidenti e problemi già incontrati.
+- Per le attività in corso, indica i progressi, i file salvati e il prossimo passo. Rimuovi le attività concluse.
+
+Prima di aggiornare `AGENTS.md`, rileggilo con `read`. Mantieni le intestazioni e il contenuto delle altre sezioni. Sostituisci i suggerimenti tra parentesi con informazioni concrete e salva il file completo.
 """
 
 def run():
     """Run the agent's conversation loop until the user quits."""
-
-    # The conversation history. This is the entire memory of the agent.
-    # Every turn, we append to it and send the whole thing to the model.
-    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
 
     selected = select_model()
     if selected is None:
@@ -36,6 +47,10 @@ def run():
         return
 
     client, model = selected
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "system", "content": load_agents_md()},
+    ]
 
     print("Agent ready. Type 'quit' or 'exit' to leave.\n")
 

@@ -1,7 +1,10 @@
 """Bash tool: the meta-tool that gives the agent access to the shell.
 """
 
+import os
+import shutil
 import subprocess
+from pathlib import Path
 from harness.tools.filesystem import WORKSPACE
 from harness.tools.registry import tool
 
@@ -47,17 +50,27 @@ def bash(command: str) -> str:
     than 0 are surfaced with a [bash exit N] prefix so the model can
     recognize failures and recover.
     """
+    if os.name == "nt":
+        # The bash.exe on PATH can be the WSL launcher. Prefer Git Bash.
+        git = shutil.which("git.exe")
+        executable = Path(git).parent.parent / "bin" / "bash.exe" if git else None
+        if not executable or not executable.is_file():
+            return "[bash error] Git Bash unavailable. Install Git for Windows and add Git to PATH."
+    else:
+        executable = "bash"
+
     try:
         # Step 1: run the command with the workspace as the working directory.
         result = subprocess.run(
-            command,
-            shell=True,
+            [executable, "-c", command],
             cwd=WORKSPACE,
             capture_output=True,
             text=True,
             timeout=BASH_TIMEOUT,
             check=False,  # non-zero exits are surfaced as text, not raised
         )
+    except FileNotFoundError as exc:
+        return f"[bash error] {exc}"
     except subprocess.TimeoutExpired:
         # Step 2a: on timeout, tell the model explicitly what happened and
         # what its next move should be.

@@ -5,6 +5,8 @@ from harness.memory import load_agents_md
 from harness.model_selector import select_model
 from harness.tools import registry
 
+MAX_TOOL_ROUNDS = 5
+
 SYSTEM_PROMPT = """
 You are a coding assistant running in a terminal, helping a developer with software engineering tasks.
 
@@ -76,18 +78,20 @@ def run():
 
         # 4. Call the model with the full conversation so far and the available tools
         request_started_at = time.perf_counter()
-        response = client.chat.completions.create(
-            model=model,
-            messages=messages,
-            tools=registry.get_schemas(),
-        )
+        for step in range(MAX_TOOL_ROUNDS + 1):
+            response = client.chat.completions.create(
+                model=model,
+                messages=messages,
+                tools=registry.get_schemas(),
+            )
+            message = response.choices[0].message
+            if not message.tool_calls:
+                assistant_text = (message.content or "").strip() or "Il modello ha restituito una risposta vuota."
+                break
+            if step == MAX_TOOL_ROUNDS:
+                assistant_text = f"Raggiunto il limite di {MAX_TOOL_ROUNDS} cicli di strumenti senza una risposta finale."
+                break
 
-        message = response.choices[0].message
-        # If the model asked for a tool call, handle it before producing
-        # the user-facing reply. Minimum-viable dispatch: one round only.
-        if message.tool_calls:
-            # Step 1: record the model's tool-call message in history so the
-            # upcoming tool-result messages have something to reference.
             messages.append(message)
 
             # Step 2: run each requested tool and append its result to history,
@@ -101,18 +105,6 @@ def run():
                     "content": result,
                 })
 
-            # Step 3: re-call the model now that the tool results are in
-            # context. This second call produces the model's final text reply.
-            response = client.chat.completions.create(
-                model=model,
-                messages=messages,
-                tools=registry.get_schemas(),
-            )
-            message = response.choices[0].message
-
-        # By here, `message` is the model's final text response for this turn —
-        # either from the first call (no tools needed) or the second (after dispatch).
-        assistant_text = message.content or "(no text response — used tools only)"
         messages.append({"role": "assistant", "content": assistant_text})
 
         processing_time = time.perf_counter() - request_started_at

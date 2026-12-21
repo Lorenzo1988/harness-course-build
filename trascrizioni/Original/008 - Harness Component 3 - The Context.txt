@@ -1,0 +1,183 @@
+In this video we're going to be discussing the context and I want you to listen very carefully
+here because this is a very interesting topic and if you've ever been confused about the concept of
+context engineering this is where you actually understand what is going on there. This video is
+not going to give you all the details about the engineering part but definitely you understand
+what it's all about and what is involved. When we get to the chapter that focuses on the context
+we'll then get to do some context engineering and this particular topic was quite interesting for
+me because it makes me understand how powerful the context is and how it translates to a lot
+of powerful agent analysis and AI products that we're seeing today. So as you already understand
+the model or LLM takes a prompt. It takes a prompt on every API call the model is being fed a prompt
+but what goes into this prompt? What is contained in this prompt? Because everything that is in this
+prompt is what is going to determine the type of response that we're going to get from the AI model
+which is what is going to determine this response. So let's say we first want to make sure that we
+are passing instructions to the model that defines who it is, what it should do, that's who the agent
+is, what the agent is all about. Let's say cloud code. Cloud code is basically a software development
+tool. What is it supposed to do? What is its role? We might want to add some backstory and everything.
+We want to put those type of stuff inside what is known as a system prompt. Because we want this to
+always have effect on every single call we make to the model. So we want to have a system prompt
+in there. We want to have a system instruction. We'll put a system instruction there where we tell
+the agent you are a code editor or you are a code generating agent. You are a software development
+agent. You can write python at the level of, I don't know the best python programmers on earth,
+but let's say you can write at those guys level. I will give you instructions like style guides and
+stuff like that. I'll put everything like that in the system prompt. Yeah, maybe we might not
+post style guides probably but just key instructions on how to write code. I want this agent to write
+code, who it is and everything. Let's say we put it in a system prompt. So we want to put that
+because we want it to always have that in its context window and take that into account every
+time it is generating a response. Let's also say we have something like our style guides.
+We have our architecture documents. We have some programming language documentation that we feel
+that it is going to need for it to perform its operations. Probably it wants to write a particular
+piece of code and it needs to use the observer design pattern. So we want to make sure it has the
+knowledge for let's say python's observer design patterns and everything. So what do we do? We
+retrieve those docs. We retrieve those documents from let's say the python documentation or probably
+we have some pdfs. We retrieve them and we put it inside this prompt. So we put in retrieve documents
+through a process called rag retrieval augmented generation. So we augment the generation of our
+response by retrieving some important documents that this is going to need that this prompt is
+going to need that needs to go into this prompt. So we get that too. So we have that in place.
+Let's say the current response actually called a tool. Let's say called a tool. We also need those
+two results here. So what do we do? We simply include two results. We simply include our two
+results. Making sense right? Then let's say we want some files. We want to attack some files.
+Probably we have some particular company documents that guide how we write code. I've talked about
+style guide before but let's say we have some policies. We have some things that have to do
+with compliance and stuff like that. I want to make sure that we include them because of the
+type of code we want to write. Probably we're writing for a fintech application or a healthcare
+application. You know sensitive applications like that that has a lot that would have a lot of
+compliance requirements and stuff like that. So we just attach some documents to this prompt
+and with that we automatically have another section for attached documents.
+Attached documents and we can keep talking more and more and more things that we need
+into this prompt payload. What we are basically doing which is collating information through
+different strategies through different processes to put inside our prompt to make sure that our
+prompt has everything it needs to fit into the model so that we can get the right response
+is called context engineering. It's called context engineering. Yeah what we're doing is context
+engineering. Of course definitely trying to manage the context window is part of context engineering
+too but a lot of the work is in actually grabbing everything that is needed for the current request.
+Every single thing that is needed for the current request we're grabbing it in because our model
+calls are stateless. We've learned that from the very beginning. Our model calls are stateless. So
+it doesn't remember anything. Everything starts from nothing. Every model call starts from nothing.
+So we have to ensure that we are packaging everything that is required for the current
+step to be able to execute. So what context engineering simply does is that it converts
+the question of what should the model know right now because we know this from the statelessness
+of the model. It converts the question what should the model know right now to what do we put in the
+context. Yeah what do we put in the context because that's what you're trying to say. Anytime you ask
+what should the model know right now for this particular step we want to take. Maybe we want
+to generate a particular API endpoint. Whether I want to generate a model that performs data analysis.
+We need to ask that question every time. What should the model know right now because the model
+is stateless. What should the model know right now and what context engineering translates that
+question to is what should go into the context. We need a system prompt. We most likely always need a
+system prompt. Do we need to retrieve some documents from our vector stores from our chunked
+knowledge base. Do we need some true results whether from the current response or from some
+previous responses. Do we need to attach some documents and that question has to be answered
+on every turn. That question is to be answered on every turn. Like I said more and more stuff can
+still go in here. More and more stuff skills agents.md stuff like that. All those stuffs a lot of them
+can still go in here. So this is basically what the context part of a harness is all about.
+Now let's talk about what a good design looks like. What a good design looks like and first
+is the fact that you should always have a system prompt. You as the builder of the harness
+you must have a system prompt and what the system prompt does is that it tells the model who it is
+or it tells the agent who it is what tools it has and what good behavior looks like in the context
+of its role. It tells it who it is what tool it has and what good behavior looks like in the context
+of its role because good behavior when you're a coding agent is different from good behavior when
+you are a let's say travel agent or an healthcare agent. So it defines what good behavior looks like
+based on its role. This is the control plane of you as a developer as the agent builder. This is
+your control plane. This is where you add code your instructions. This is not agents.md. This is not
+agents.md even though agents.md can also go into your context. This is what you define as the
+builder. Agents.md is defined by the consumer of the agent. You as the builder you determine the
+system prompt. The user is the one that writes the agent.md or let's say sole.md when you talk about
+things like open claw or harness agent. So those are defined by the user and it can also go into
+the context but your own ad-coded instructions go into the system prompt. Another thing you need to
+decide is your history strategy. By the way I missed out that here and it's a very quite important
+part of the context and I missed it out. The conversation history. Yeah the conversation
+history. We saw it with the loop. We saw it in the gaps. The conversation history. So the conversation
+history also has to go with every turn. I think the system prompt and the conversation history
+those two you can't you can't do without them in the context. So yeah you have to pick what your
+history strategy would be. How do you pass the conversation history on every turn? Every turn
+of calling the model. How do you pass the conversation history? And to a lot of you, you
+might just want to say that we just passed the entire thing. We need to remember everything. Let
+us pass the entire thing. And yeah you're right to an extent. You're right in context. In a context
+you're right. Because that is a strategy called full replay. That strategy is called full replay.
+That's the name of the strategy where you just pass the entire history. But context windows are
+a limited resource. So you can't always just pass everything. And sometimes too much history is
+going to confuse the agent. Yeah the agent is going to be confused. Because it will be finding
+it hard to focus on the specific parts of that history that are required for the current operation.
+So to manage the context window and to also make sure that you're focusing on the main parts that
+the model requires to respond to its currently given task or the current step it is processing.
+You then have summarization strategies like compaction. Yeah these were things like compaction
+come into play. Where you compress all your history into a summary. A summary that still
+makes sure that you are not missing the important parts. And the model can still be able to get the
+required context for the current step it wants to perform. And that's that's a particular type
+of strategy. And even from compaction you can always have pointers that can point to a file
+in your file system where you actually dumped the entire conversation history. But more on that
+later. When we get to the chapter on the context layer where we're managing the context and any
+chapter that has to do with that. We're going to look at these strategies and things like truncation
+and even how to structure our memory. Whatever strategy you are picking must provide the model
+enough history that will fit the current task it's about to perform. That is that is that is the main
+thing you have to keep in mind. You have to feed the model what it currently needs to perform
+the task it needs to perform at that point in time. Another important good practice we're
+going to be discussing is retrieval. Retrieval. You need to bring in just enough outside knowledge
+that will be useful for the current task and not bury the model in details. Make sure you're not
+burying the model in details. Just retrieve what you need. The only thing you need is what should
+be retrieved. Don't say yeah let me just dump this entire book or python into this model because I'm
+just I just want to write a simple observer pattern. No. Retrieve only what you need because
+we need to manage the context window. Yeah. The context window is a very limited resource and
+every strategy that we're going to be using in performing context engineering is going to be
+anchored on the fact that we're trying to manage this limited space. Deciding what to include,
+what to compress, what to leave out, and when. Yeah. That when is also important because it
+depends on the tasks that the model is to perform at that point in time. This practice used to be
+called prompt engineering back then but prompts are static and even if you look at all the prompt
+engineering strategies they are all static strategies. Context engineering is different
+because the context is a moving target. The context is a moving target. It's different on
+every turn as we have explained. It is different on every turn because the task you're about to
+perform is going to determine what is going to be loaded into the context. So the design of your
+context is an ongoing concern and not something you just write one time like prompt engineering.
+So now that we understand what the context is all about let us do our case study and this time we're
+going to be using Cursor. Enough of cloud code, let us look at Cursor. Now Cursor's context
+engineering is what set it apart from ChargeGBT in the early days. I think Cursor was the first
+time we saw a proper harnessing operation. Like Cursor was just awesome. Everybody was copying
+and pasting code from ChargeGBT then Cursor came and like yeah you can do it here. You can do it
+here and we have the full context. We understand your entire environment. We can create the files
+for you. We can create the entire project for you and we are going to always understand what
+you're doing at every point in time. Yeah Cursor was the first harness that we actually felt and
+honestly big ups to the guys that created Cursor because they really really were ahead of time on
+a lot of things. So let us look at some of Cursor's context parts. Just some of them. The ones that are
+very very obvious and the first is Cursor rules. Yeah you are very familiar with Cursor. You know
+what Cursor rules are all about. So the first is Cursor rules and this is the system prompt layer.
+Yeah this is how Cursor does system prompt. Cursor rules. That's the first layer in the context.
+Every single prompt to the model that Cursor is running gets these Cursor rules. That is system
+prompt layer. Next is Cursor's codebase indexing. Yeah how Cursor indexes your entire codebase
+and this is how Cursor does retrieval. This is how it does retrieval. Anytime it is trying to
+reply you in the chat window or it's trying to generate code when you are typing, it has your
+entire codebase indexed and it can retrieve any piece of information it needs from your entire
+codebase in order to be able to know what next to do or how to reply you in the chat window. So
+Cursor's codebase indexing that is where retrieval comes in. The next thing is your currently open
+file. That's the file you are looking at. The file that you are currently on its tab. The currently
+open file is your focus. That's where you're currently working. That is what Cursor uses
+as the main point of focus to determine every other thing that is important. That is like
+its anchor point to really determine what needs to go in the context. So that's the focus. Then
+you have the file that you have at mentioned in your chat window. Yeah those files that you
+hit hat and it brought out all the files and you picked one of them or you picked like three of
+them. Those at mentioned files, those are your attached files. Remember we have attached documents.
+Those are your attached files. They are different from the codebase indexing where the cursor is
+doing in the background and it can always use retrieval to get what is important for the
+currently open file. But if you explicitly attach any file, it's going to take it as a full
+attachment. It's going to take it as a full attachment for the current task that you want
+to perform. And finally we have the recent edits that you've made. The recent edits that you've
+made. These represent your history. These edits represent your history. That is the history what
+it uses as the main history for what to do next based on the prompt you are giving it or based on
+the type code you are trying to write. Every single time that you hit a keystroke and that keystroke
+is to trigger a completion, a code completion. Every single thing we just described is going to
+be assembled into the context. Every single thing is going to be assembled into the context to
+determine what that completion should be. Or if you are chatting, if you are in the chat window,
+every single thing is going to be assembled to determine what the response is going to be. So
+like we said, your cursor rules are your system prompt. Your codebase indexing is where you have
+your retrieval. This is where retrieval takes place. Your open file is your current focus or
+in the case of a code completion is your current prompt. The files you mentioned with the at sign,
+these form your tagged files and your recent edits make up your history. Yeah, they make up your
+history. So that's basically how cursor works. Cursor is basically just a wrapper but that is a
+very very very oversimplified way to look at it. Of course you have the model. They use the same
+model that we all use every day. GPT-4, GPT-5, Cloud, this, Opus, that. But for cursor, the model
+sure is the same but the context is the product. The context that cursor is able to supply it.
+Cursor being able to engineer the right context to go into every prompt. That is the product. That
+is the cursor product. And that is why cursor is currently valued at almost 30 billion dollars.
+Just for this context. Just because of the brilliance of the engineering around this
+context. Cursor is basically using an IDE that they --. Yeah, they're using VS code. They're
+using VS code. The context is the product. The context is the product. And in the chapter dedicated
+to context, we're going to be looking at how we are going to be composing our context and even
+including things like agents.md so that users of the agent can also add their own explicit rules to the honest.

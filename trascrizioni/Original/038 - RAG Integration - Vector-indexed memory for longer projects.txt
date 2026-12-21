@@ -1,0 +1,367 @@
+So in this video we're going to be dealing with the problem of private data, private data knowledge
+gap. Now let's try something. I'm going to pull up our honors. Like I always say make sure docker
+is on. Docker is now a prerequisite to all our demos so make sure docker is always up.
+I'm going to ask you this question and even you would most likely be confused.
+What is Acme Corp's mitigation strategy for P0 incidents? Let's see what the model is going to do.
+Will it lie or be honest? I think probably it's trying to search the web.
+Acme Corp's mitigation strategy for P0 incidents include multi-layer security measures,
+operational continuity and risk. This is all just crap. This is all just crap. You don't know
+Acme Corp. It's even kind of, yeah, Acme Corp risk money. Is this a correct URL? Well, I don't know.
+This is definitely something someone was making up somewhere. Probably a project they were building
+for a demo. There's no Acme Corp at all. But what we're going to be doing in this video is to feed
+private knowledge from a fictitious company called Acme Corp. Feed their private knowledge
+into our honors so that any question we ask it about this company, it can always give us the
+answers by dipping into that knowledge base, dipping into the company's documents, dipping
+into the company's information and giving us correct answers. This is something they just
+pulled from the web, just pulled randomly from the web. And probably if I ask you this same
+question again, it's going to give me something different. But we want something from our
+fictitious company, Acme Corp. It can be your company, it can be your business, and you want
+it to answer with your own exact context. So we're going to be doing that and we're going to be
+solving this problem using a process known as RAG. Now, what is RAG? Now, this is a RAG lesson. RAG is
+a very, very big lesson. It's a very big topic. There are several courses, big courses on RAG. I
+have a two-hour free video on YouTube on RAG where I explain all the process and I build one RAG
+pipeline from scratch. You can go check that out. But I'm just going to give a brief of how RAG
+works so that you can understand what we're implementing in this video, especially for those
+that are not so familiar with the process. So what RAG does is that it works in these four steps.
+Three first, then this one is something that you're going to be doing all the time.
+By the way, RAG means Retrieval Augmented Generation. Like I said, for those that don't
+understand what RAG is, Retrieval Augmented Generation is actually understood when you read
+it from the back. That's a generation that is augmented by retrieving private documents. So a
+model generates information by augmenting the knowledge it doesn't have through the retrieval
+of private documents that it needs. That is what RAG is. So what's the RAG pipeline? What does the
+RAG pipeline look like? First is loading. First is loading. So it first has to load your private
+data. So you give it a bunch of documents, PDFs, pictures, files, so many files, your SOPs, your
+playbooks, your code of conduct, everything. Just dump everything there, onboarding materials.
+You give it all your documents. So it first loads them. It loads them into a regular database.
+Then it chunks them. It chunks them. That means it breaks them down because it can't just load
+everything into a vector store. It needs to chunk them. It needs to break them into small, small
+manageable pieces and small, small pieces that kind of bound different contexts. So it chunks them.
+Then it converts them into embeddings because models don't understand your text data. They don't
+understand your image data. They don't understand all that. They understand embeddings. So it embeds
+them. And this is true. A model, it actually uses a model to embed them. It embeds them and index
+them into a vector store. So it stores the embeddings indexed inside a vector database.
+Then when you ask a model a question, it can dip into that knowledge base and reply. It can go into
+that knowledge base that is already indexed into the vector store and reply. And semantically,
+it's not keyword search is doing it semantically. If you talk about love, it will go and look for
+romance novels. They don't have to have a title that has love inside them. It will look at the
+semantic meaning of this and pull them out. So that's why it is so powerful. It is not keyword
+search. It actually searches based on relationships, relationship between the query and the
+embedded documents. So now to do that, what actually are we going to be building? First,
+we need to add this. It is not specific to rag, but we need to start logging our two calls. So,
+so far, we've just been running our honors. And if it makes two calls, we just believe it worked
+and we see the results. So we confirm that it works. But we want to see that in our display,
+we actually want to see that it's called this tool, even see what it's called it with,
+so that it can be easy for us to debug. So we're going to bring that in now. I'm tired of waiting
+to the observability section to have to do that. So what to put that in now to help us have a
+better user experience with our honors, even as we learn. So we're going to be building that in,
+that's going to be a small addition. Then we'll have a knowledge directory at the root of the
+project. We'll have a dedicated directory at the root of the project where we're going to be dumping
+all the files that we want this honors to index. By the way, we're only going to be restricting
+these to markdown files and text files. We're not doing images, we're not doing PDFs and all that,
+those are going to need more complex systems. I want to build everything from scratch. I don't
+want to use lang chain. I don't want to bring lang chain and want to use everything with pure
+Python and Python libraries. We don't want to bring a lang chain library in and start tying
+this all honors to a specific framework. No, we don't want to do that. So we're just going to
+limit ourselves to text files and markdown files. But you can always expand this thing,
+you can always swap with lang chain and build a more robust system. So we're just going to have
+this folder that is actually going to be called knowledge. I'm kind of following the crew AI
+convention, crew AI is this kind of folder called knowledge where you can just dump all your stuff
+into and it will be picked up by the honors. Then we're going to build an indexing system
+and an indexer CLI command. So this entire process is what we call the indexing system.
+So the process of loading the data, chunking them and embedding them and putting them in the vector
+that is going to be the whole indexing process. So we're going to build that system,
+but we're going to be triggering it with an indexer CLI command. Then we'll call a recall tool,
+recall tool, which is going to be doing the retrieval, which is basically the searching,
+which we're going to be doing a lot of times. And we're also going to add a section to our
+prompt to tell you that, oh, yeah, you can now do rag. So yeah, do that when necessary,
+don't go into the web and start looking for hallucinated information. So we're going to do
+that. And finally, let us look at some design decisions. Like I always say, these are good
+so that we can always be on the same page. So first, we're going to be using OpenAI embeddings
+to embed our documents. You can definitely use local models, but we're going to be sticking
+with OpenAI embeddings because they're cheap, very, very cheap and very good quality. Also,
+we're all going to be uniform in what we get. So you don't get the results that are different from
+this, but you can always switch to local models if you want. And also we're already using OpenAI,
+we already have the OpenAI API key. So it's just good for continuity. There is a trade off,
+obviously, because this one has to make web like internet round trips, but they're very,
+very minimal. And the cost, both in dollars and latency is very negligible. So that's for
+our embeddings. Second is the fact that we're going to be using Chroma as our vector database.
+There are different options, Weaviate, Pinecone and the rest. There's even a Facebook one,
+I've forgotten the name, that I tried to use one time, I didn't have a good experience with it.
+But Chroma in embedded mode, meaning that it's just going to be in memory, is a fantastic option
+for what we're doing. We don't have to use an hosted database and start paying some money for
+that service. We just use Chroma, which is lightweight, it is persistent, it's locally
+stored, requires no external service. And it's also purpose built for this type of workload,
+single user, single machine, teaching RNS that we're doing. Yeah, it's just perfect for that.
+So we're going with Chroma for our vector database. Also, like we've said before,
+all our knowledge documents are going to be located in the project root. We're not going
+to put them in the workplace folder, which is another option. Because I don't want,
+I want them to just be there and you to have access to it. Whenever you're working with this
+repo, you should always have access to at least the seeded files, the files that we use to seed
+that folder. We don't want it to disappear every time we delete our workspace. We don't want that
+because we're going to be deleting our workspace a couple of times. And we don't want to have to
+be deleting all that information and re-adding them later, it's going to be too cumbersome. So
+that's why they are going to live at a project root and will always be referenced at that
+location. Also, we're going to be running the indexing step manually through our CLI. Another
+option would have been that when we start up a session, a RNS session, the indexing steps should
+just run. But now we want to control this manually. So I just run this once. And we can always use it
+until there's a change. When there's a change, you can run it again. We don't want to run it
+every single time we spin up the RNS because probably there's nothing but it is going to
+index everything. And that is that is not effective. So we're going to be doing manual
+indexing. Also, our model is going to be controlling our retrieval. Yeah, we can't
+control our retrieval by ourself. We can actually we can call it directly within the RNS. But the
+model is going to figure this out easily. That's not a problem. Also for our chunking, we're going
+to be using a recursive splitter, very, very common. We're going to be chunking in 50 tokens
+per chunk with a 50 token overlap. So that should be kind of enough is a standard shape,
+not sophisticated, but sufficient. We would like to split on paragraphs where possible fall back on
+the sentence boundaries. There are so many strategies to do this so many production
+strategies. But for this RNS that we're building here, this is good enough. So yeah, those are our
+design decisions. And now we can jump into the code and build out our RAG system. So back here,
+first, I'm going to quit this session. So we're gonna have our sandbox shut down, memory updated,
+and the whole shebang. So clear this, clear that of this. The first thing we want to take care of
+is that to dispatch login, just want to do that first that we know we have that in place.
+Then we start with the RAG stuff. So the first thing I'm going to do is to go to the tools folder
+and look for our registry, because that is where we have the dispatch function that dispatches any
+type of tool, our registry. And just after the tool data class, I'm going to bring in a method
+after this class method. Boom. This is called format to call. So this is the method that
+constructs the message that will be printed to our command line. So it just takes our tool name
+and the arguments and gives us a nicely formatted message that shows the tool name and an argument
+string that just shows us that, yeah, we called this key with this value, this key with this value,
+and that that's basically what it does. Simple and straightforward. Now, we now need to call
+this tool inside our dispatch method. So our dispatch method, we need to call this tool,
+and we need to call it just before we call the tool itself. So that we can know that the tool
+was called with dispatch, or dispatch is in the tool registry. So let me just look for it.
+We need to call this print function just before the tool itself is called. So that we know that,
+yeah, an attempt was made to call the tool, just in case the tool fails. So we know that at least
+an attempt was made to call the tool. So just under this name check, because you come down here.
+So just paste it here. It says log the tool call before execution. So you see the invocation,
+even if the tool subsequently crashes or hangs. So it's good. So we have that in place. And yeah,
+we know that we have tool login now. Don't worry, it's going to be more awesome when you see it in
+action. So let's load out of this. Now remember that I said there will be a knowledge folder,
+I've already added that and is automatically available to you in on this branch starting
+from this branch is automatically available to you. So here we have some knowledge for
+our company. We have an overview, which is the Acme Corp engineering overview just tells us about
+what a company does, a midsize logistics platform that moves packages between warehouses
+and last mile carriers for 300 plus retail clients. Interesting. So the stack is Python,
+TypeScript dashboard, run on AWS, primary data source, Postgres and blah, blah, blah,
+messaging goes through Kafka. So we have the overview, we have security documentation,
+secrets, access and all that, vulnerabilities, their policies on all that. We have on call
+and incident response data, what they should do when there's a paging issue,
+does a P0 incident escalate, the postmortems after an incident. We have a glossary,
+it's simple and short for their keywords, some conventions here for different languages,
+mainly Python and TypeScript with the use and for submitting pull requests.
+And we have an incidents folder, which is just a record of incidents that happened.
+There was a routing engine outage on the 14th of March 2024. And these are the details,
+the root cause, the summary, how it was resolved and follow ups. There's also another one here for
+a DB migration delay. Then we have key decisions that have been made at some points for model
+repos, the decisions they've made, the consequences that they want to be aware of, and also some
+decisions they've made on Kafka messaging. So, so much information, you can add more.
+Like I said, now we are only supporting markdown and text files. So remember that scope.
+That's our entire knowledge corpus. Let us then go to write the code itself. The first thing we
+need to do is bring chroma DB in. So I'm going to come down here to use chroma DB, sorry,
+chroma DB, and bring it in greater than or equal to 0.5 is good. So you add that
+to chroma.txt. Let's follow that up with an installation.
+This will take a while. It also pulls some dependencies like ONX runtime, this post org.
+So the first install is going to take a minute or two. So I'm just going to cut back to when
+that is done. So that installation is done. You can play that up. It's good, good, good.
+Now we need to add some RAG configurations to our config file. Let me close out of this.
+So let's go to config. RAG has a bunch of configurations that we need to add.
+So I'm just going to open the config file and just under the web search section,
+I'm going to paste these in. I have a couple of them here. First, we have, let me see where it
+starts, RAG memory. So first we have the RAG corpus part, which is the path to our knowledge,
+part of the knowledge, which is knowledge, the knowledge folder itself. We have the path to
+chroma DB's persistent storage. So when chroma DB has indexed our chunks and saved them, it's going
+to be saved into this part. And I've made it a dot folder. We're going to be getting ignoring that
+because that's not something you want to push to your repo. And these are a folder you want to open
+because it's just some chroma binary stuff. So just leave it as is, but this is where chroma is
+going to be saving its indexed database. Then we have the RAG embedding model. It's going to be
+the OpenAI model text embedding three small. That's the one we're going to be using to embed.
+Our RAG chunk size, as we've decided, is going to be 500 tokens per chunk. The chunk overlap is
+going to be 50 so that we can at least take care of any type of sudden cuts. So it overlaps into
+each other with 50 tokens each. Then RAG default results, just like the web results, we give it
+that five. That's good enough, even though our tool is going to be able to override it with this max
+result argument. So these are our RAG configurations. Let's close that, close this too. And next,
+let's do that gitignore immediately, because that is something to
+easily forget. So just under here, just going to ignore RAG index. Okay. So that's good.
+Next, we need to create a RAG package inside our RNS to create a RAG package. So I'm going to
+create a new folder called RAG. Then we start with our indexer. So I'm just going to create
+indexer.py inside here. It's going to contain our entire indexing operation. So let me just grab the
+code for that. And we dump it here. Good, good, good. Every bunch of functions here. So let's just
+go up and look at them one by one. Opus, project route, I think probably the first one.
+Okay, good. So first, we import OS for API key and other OS related stuff. We import our path
+module to resolve paths. We import ChromaDB for what we know. ChromaDB does being the vector
+database. Then we import our OpenAI client so that we can use it for the embeddings.
+Then we import all our RAG settings from config. So first, we define the collection name to point
+to that knowledge folder. Our characters per token is four. We want that to be standardized.
+Then we have this function that just returns our project route so that we don't have to type this
+over and over again. So it goes to the very top route of our project. It's inside the RAG folder.
+So it goes one step into the harness, another step out of the harness to the route. The parent
+of the indexer is RAG. The parent of RAG is harness, this one. Then the parent of harness is
+our project route. So three steps. Then we have these fine corpus files, which just basically
+loops through our folders recursively and returns all the .md and .txt files there. So even if you
+don't pdf there, you're just going to ignore them. You'll get this. Now we have chunk text,
+which is going to do the chunking for us. So to get a chunk characters, overlap characters,
+to determine the chunk size and the overlap size, then it's going to split by paragraph.
+Whenever it sees this, it knows that that's a paragraph, so it's going to split.
+So it basically does a lot of text breaking gymnastics to create each chunk, make sure that
+they have the overlap amount, and strip all the chunks of any white space.
+Get all our final set of chunks and just return it. Yeah, a lot of mathematical text processing
+going on there. So we have chunk text, then this embeds text, so it gets all the chunked tests,
+because the chunking still leaves them as text, so it gets them. Then it takes a client,
+OpenAI is default. I'm not sure every client has this interface. So if you want to make this
+apply to any type of client, you might want to look at how this is processed to make sure that
+it applies to every type of client, create some sort of wrapper for that. But for OpenAI, this
+is good. You just call client.embeddings.create. You pass it the embedding model and you pass it
+all the texts. Then it gives you your embeddings in your response, and you just get each one of
+them. Return it as a list. So that's what embed text does. So it embeds the text, then this is
+going to build the index, which is the process of taking all those embeddings and actually loading
+them into our VectorStore. So it gets our project routes. It gets the route for the raw docs,
+then the part where we want to put the indexed VectorStore itself, which is that .ragindex
+folder. That's .ragindex. So it checks if that directory exists. That's one for raw information.
+If it doesn't, it says the directory is not found, create it or set this in config. So that's
+something that the model is going to report back to you if it fails on this. Then it checks if we
+have our OpenAI key because we need it to create our embeddings. This build index actually just
+takes all those functions and runs them together as a GALC pipeline. So we find our files. So it
+finds all the files. If it doesn't find any file, it's going to tell us that it doesn't find any
+file. If it does, it's going to tell us the files it found, where it found it. Then we're going to
+get our chunks and also get their metadata. We get our chunks and their metadata. So we
+loop through the files. We call chunk texts on each one of them. Then for each one we get,
+we append a chunk to the chunks list. Then the metadata also is appended and the metadata we
+want to get is a source, that is the file where we're getting that information from, and a chunk
+index. So we chunk them. Then the next thing is to embed them. Like I said, this entire RAG pipeline
+going on here. So we embed them using embed texts by passing our OpenAI client and all our chunks.
+Then we call our chroma db to point to that part that we want to index it at. So we use it to create
+our chroma client. If we already have a collection there, we want to delete it. Else we just pass.
+Then we create a new collection by calling create collection and passing it the collection name.
+And once we create that, we get the IDs of all our chunks. That's that chunk ID that we get,
+because we need to pass it in to add the collection. So we get that. Then we pass
+all the chunks as documents, pass all the embeddings that were embedded with OpenAI,
+and we pass all the metadata. And that chroma collection adds the entire collection.
+And we just report back that, yeah, we built our index. We tell it all the chunks that we got
+and where we chunked them at or where we embedded them to. That's the vector store.
+So that is the whole RAG process. And now we have everything we need to run our indexing step.
+But we need to create an entry point. Let us create an entry point for this build index function. We
+want to be able to run it from the command line to try to build our index. So what I'm going to do,
+I'm going to create a new model inside the RNS folder, not inside the RAG folder, inside the
+RNS folder. I'm going to call it RAG underscore index dot py, not to be confused with the RAG
+or dot RAG underscore index folder. So I'm going to bring in the code for this. The simple code
+simply just loads our environment variables so that we have them because we need them for the
+indexing. Then it imports that build index function from the indexer. And in the main
+function, we basically load our environment variables and build the index. So we can always
+run this. This is what we're going to run to create our index for us because we need an index
+before our model can be able to use RAG. So we have this in place. The next thing we now need
+to do is to write the tool that will do the recall. That's the searching part. That's the
+retrieving part. We need to get that tool in place. So back inside the RAG folder, I'm going to create
+recall dot py. And we're just going to bring in the code for that. So it's another big one.
+Go up. Okay. So we import the usual suspects, OS parts, ChromaDB, OpenAI. We import our tool
+decorator because recall is a tool that the model is going to use. We import the RNS configurations
+that we need. And we import our collection name from the indexer. So once again, we define that
+project root helper function. We have format results also, which basically turns the retrieved
+chunks into markdown text for the model because when we retrieve from the vector store, it is
+retrieved as chunks. So we need to convert it back into text. And we make sure that that text is in
+markdown because like I said, models love markdown. You see, we call results for this query, then we
+loop over our chunks. And what we basically do is that we build a list, each with a result and a
+source. And we append the result itself. That's the item itself. This I is just showing us like
+result one, result two, result three, and all that. So that's what this is basically doing,
+helping us convert from chunks to text and formatting that text as markdown. Then we have
+our recall tool. It takes in a query and marks result similar to our web tool. So it says search
+the knowledge corpus for content relevant to a query. Use this to look up information from the
+project's knowledge base, internal docs, past decisions, incident write-ups, runbooks, blah,
+blah, blah, blah, blah. The tool performs semantic search. It finds chunks whose meaning is close to
+the query, not just literal keyword matches. So tell it when to use it, all that documentation
+for the model. Then inside here, basically just check if max result is defined. If not, we default
+to the one in our configuration file. We do our API key check. Then we grab our project route,
+or our index route rather, that's where the actual vector store lives. Then we create a
+chroma client. We tell it to get the particular collection that we're interested in. Then once
+we're done with that, now you need to, for you to search, for you to search your query against what
+is in the vector store, you have to embed your query also. You have to embed your query. And
+you not only need to embed your query, you need to embed it with the same model that you embedded
+your knowledge base with. The same, the same model, the same exact model. If you use different
+models, they're not going to match. They're not going to match. So that is a very important RAG
+requirement. So we call OpenAI again, we call OpenAI client. So we embed our query this time.
+So we can then use that query. When we get a query embedding, we can then come down here and use
+that query embedding to query our collection. We query our collection, we give it max results.
+We set max zero to five in our config. So we expect five to come back. And then once we have that,
+we do all the formatting, give it format results to give us something that our model can actually
+consume. That's everything. That's everything. That's our recall tool. So this is what our model
+is going to be calling whenever it notices that, yeah, this particular information doesn't sound
+like something in my knowledge base, or something that needs to be searched for. Let me check what
+the client has given me. So we have these two, the indexer and the recall. This is the old indexing
+steps, other loading, chunking, embedding steps and indexing. Then we have the recall, which is
+the retrieval step. So yeah, let us create a module file for this so that we can export
+the recall. Don't need to export the indexer. Just export recall. We're calling the indexer from
+this entry point that we created, this rag index entry point. So we just only export recall from
+this module. So that's good. We've also created a new tool. So let us make sure that we are exporting
+our new tool in the tools. Yeah, the tools module init folder, or init file rather. So yeah,
+what we call. So good, good, good. What else do we need? Okay, the last thing is for us to
+update our prompt. Let's update our prompt so that it knows that it has rag. Let's go into
+prompts, system. I'm just going to be doing this just after the web search tool. So yeah, here.
+Just before that bash tool. Come here. Is this here?
+Let's see where it starts.
+Says you also have a recall tool that searches the project's knowledge corpus,
+internal documentation, past decisions, incidents, blah, blah, blah, blah, blah. Use recall when
+the user asks about internal or project specific content. Things like what's our on-call policy.
+That's our sounds personal. So it's probably something that is in knowledge base. Why did
+we choose Kafka? That is something that if it's not part of the conversation history is probably
+lodged somewhere in a vector store. Also use it when you need context from a large knowledge base
+that wouldn't fit in agents.md. The question is semantic rather than a specific lookup. So if the
+question is semantic rather than a very direct lookup, use recall. Don't use recall for session
+memory. That's what agents.md is for. Don't use it for public knowledge. You have a web tool.
+Don't use it for current lookups. You have a web tool also. And some public knowledge,
+you already know it from training. Then for direct file reads, you already have a read
+tool. Don't try and make something up. So more and more recall results include the source file
+part cited when you summarize. Very important so that we know that it is coming from a file
+that we added so the user can verify the information themselves. Good. So yeah,
+we have our prompt guardians. And now we can test the honors. Now to test the honors,
+we first need to index. That's the first thing. Like I said, you first need to index. And it's
+going to create that rag folder here, that vector store folder. Let's pull up our command line.
+You can watch the file explorer. This occurs to index. We're going to run Python
+Python-m honors.rag underscore index script. So Python-m honors.rag underscore index.
+It's indexing process should be taking place. And boom, as we've done is embedding. See,
+it's found nine files. So we found nine files, which are all the files we added. It chunked it
+into nine chunks, some reason. Embedding via text. So you embedded in nine chunks and put them there.
+So you might get a different amount of chunks. Sometimes you get between 10 and 12. But yeah,
+this is what it did. This is what it did for us. So we now have that in place. If we look at our
+root, we should see that folder. Yeah, .rag underscore index. That's the folder. Like I said,
+it just contains the chroma, SQLite and some other bunch of stuff that you don't need to touch.
+So that our rag index, all our information has been packed up and put into that vector store.
+So let's clear this. Then we can now pull up our agent. So Python-m,
+if there's an issue with our code, it's going to draw an error, but if there's no issue,
+we'll be good. So yeah, we now have the stage set. Like I said, always have Docker running
+so that this doesn't blow up. So we have the stage set and now let us try a query.
+Say, what's our on-call escalation policy for P0 incidents? For P0 incidents.
+Does it enter? Then just observe, just observe what is going on. You see, you see that login?
+Recall is being called. Yeah, recall is being called. Awesome. So it's actually fetching from
+our vector store. It calls recall, says query. This is the query it passed to recall. On-call
+escalation policy for P0 events. And the agent replied and said the on-call escalation policy
+for P0 events or P0 incidents is as follows. Paging, escalation, post incident. And for
+more details, refer to the file at knowledgeoncall.md. Perfect. Perfect, perfect, perfect.
+That is simply awesome. It is now using knowledge from the files that we gave it.
+Let's try another question. Let's try another question. We'll say, what went wrong with
+the March 2024 routing outage? What went wrong with the March 2024 routing outage
+as an incident report? So it does its thing and it gives us this. Now, look at this. It gives us,
+it says the March 2024 routing outage was caused by a Kafka consumer in the routing engine that
+had a slow processing bug introduced in the previous week's deployment. Yeah, the key point.
+So it gives us all that and it tells us that for further incident report, go to this particular
+page. Now notice, it didn't call recall. It didn't call recall. Why? This is a recall task. We
+definitely knew that this information is coming from one of our files. It even pointed to the
+file. Why didn't it call recall? That's because this previous, by the way, we have a very small
+amount of documents. And out of nine chunks, we told it to always give us five chunks.
+So what definitely happened was that while it was piling up chunks for this first request,
+it packed this incident report also because it found some things that are related to it.
+So it packed this one also. And by the time it was running this next query, what went wrong
+with the March 2024 routing outage, it realized that, oh, I already have that in my conversation
+history. I don't need to go back to the vector store to fetch it. I already have it. So it just
+gave us the information. It didn't have to call recall again because it already added from the
+previous step, from the previous query, which is another brilliant way it is helping us manage
+our system resources and another intelligence that is already exhibited by our honors.
+It's just so cool. Now let us try something that doesn't need, let's see if it still works
+normally by trying something that doesn't need pulling information from anywhere. We'll see
+what's the difference between Python's equality operator and its operator. What is the difference
+between these two? Obviously, we don't have to call recall for that. And we jump into our knowledge
+base for the model this time, not the documents on a base and get the answer in Python. Equality
+and ease have different purposes. And it gives us all that. And it won't give us an example.
+Simple, straightforward. It did its job. You didn't have to dig into our knowledge folder.
+You didn't have to call the web. You didn't even have to look at the memory file. It just
+knows it from its knowledge base. So everything is still working as expected. But the main
+success here is that we now have RAG implemented in our honors. And that's just beautiful.
+Private data knowledge gap blocked.

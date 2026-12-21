@@ -1,0 +1,460 @@
+So it's now time for the fun part,
+where we actually run our Harness,
+have it send traces to Langsmith,
+and then inspect our trace on Langsmith.
+So I'm going to first come here and delete my workspace.
+Let's delete the workspace so that everything starts afresh.
+Good. I'm also going to delete
+this .harness folder that contains
+my sub-agents information and some of our,
+yeah, just get rid of that folder basically.
+So .harness, okay, yeah.
+Sure, .harness contents, gone.
+So just doing some cleanup there.
+Then also, make sure Docker is running.
+So I'm going to make sure Docker is running now.
+Also make sure Docker is running
+because we have some boxing turned on.
+So Docker is running, everything looks good.
+I have my image here.
+So we can put that to the side.
+Now, let us run this Harness.
+Yeah, I think we can run the Harness now.
+So let's bring up the command line.
+Let's put this to the side actually.
+Let's put this to the side.
+Let us pull up our Harness.
+So python-harness.agent.
+Now, let us run this prompt.
+Just going to paste it in, paste it as one line. Good.
+So it says, I want to build a Flask REST API
+for a small blog.
+Requirements, user registration, and JWT auth.
+Crowd endpoints for posts.
+With us with title, body, author, created at.
+Crowd endpoints for comments.
+With body and author, input validation on all endpoints.
+Proper error handling with structure.
+JSON responses, SQL Academy models.
+With SQLite database.
+Requirements of TXT with pinned versions.
+And a PyTest test suit covering the RP parts
+for each endpoint.
+Plot at least three edge cases.
+Include a readme with setup.
+And usage instructions.
+Before writing any code, draw up a detailed plan in plan.md.
+One task per meaningful piece of work so I can review it.
+Don't start executing yet.
+So we definitely want to do the old two-step thing.
+Plan first, then execute.
+So let it go into action.
+So I can draw up our plan.
+And we can just look at our plan and see what it gives us.
+OK, good.
+Draw up the plan.
+Spent 4,000 tokens doing that.
+Let us look at what the plan reads.
+Where's our sandbox?
+Oh, sorry, our workspace.
+So we have our plan.
+And we have all these items.
+We have all these items in our plan.
+That's not what we came here for.
+We already know what this does.
+So let us go back.
+We have our plan in place.
+So that's the very first important thing.
+So let us bring back the command line.
+And now let us ralph that execution.
+Let's ralph the execution.
+So I'll say forward slash ralph.
+And say now execute.
+Some tasks are independent of each other.
+I'm adding that just to really make sure it uses sub-agents.
+So let us hit this.
+And this is going to go into action, of course.
+And we'll wait for it till it's done.
+So to be doing a stain, ralph,
+I think we still set the limit to two steps for the plan
+before ralph hits and stuff like that.
+But this is just going to do a stain.
+You can see it's already spawning sub-agents and stuff.
+So we would get tracing for that.
+So all that is good.
+And I'm just going to wait for this till it's done.
+And when it's done, I'm going to come back.
+So we're done with our execution.
+As you can see, ralph, go met,
+all tasks relating to building the Flask app
+have been completed.
+And so we're good. We're good.
+We now have a lot of traces on our Langsmith dashboard.
+And as you can see, all our tasks have been marked done
+with notes placed behind them.
+But like I said, we are here for the dashboard.
+So let us head over to the dashboard and see what we have.
+So back in the dashboard, this is still our APIs Keys page.
+So I'm just going to go back, back to Langsmith.
+And as you can see, this page immediately refreshes
+and we can see Agent Harness.
+You can see Agent Harness.
+Here's the overview.
+And you see most recent run, a minute ago.
+That's the most recent run of the particular project.
+This is the Harness project, which was around a minute ago.
+Trace count, 130 traces.
+That was a lot of operations.
+And it's not surprising because we know what we ran.
+A ralph loop with sub-agent,
+loads of tool calls and the rest.
+It costs a fraction of a cent or is it three cents? I can't say.
+So error rate zero, which is good.
+We don't have any errors.
+The latency is indicating something
+we probably need to check.
+That's for the P99 percentile.
+Then we spent 327,000 tokens.
+The agent ID is Agent Harness, we know. I'm the owner.
+So that's my name there.
+Created that 10 minutes ago. So that's cool.
+Let us click into this.
+Click into this.
+Just get rid of this.
+So this overview page just basically gives us a dashboard
+with quick information, error rates based on the traces,
+the latency, P50 and P99,
+and how much we spent in total, which is $0.04.
+So just quick view.
+The model we used, tools and all.
+Basically Dispatch, that was the only tool we instrumented.
+And the model we instrumented was GPT-4 Omni.
+Dispatch had 130 calls and we made 91 calls to the model,
+which is also something that's useful information
+for what observing.
+Now, the real information is inside tracing,
+inside this tracing page.
+So let's click it.
+And here, let me push this aside.
+Here we have our dashboard.
+Here we have our dashboard
+and you can see all our traces here.
+It's all our traces here.
+You see we are on the traces tab.
+Can also go to runs, but traces are good.
+Threads help you tie traces together.
+It's something that is common with multi-ton conversations,
+which we've been doing a lot of it here.
+But when you're building a chat app
+and you want a session to be logged,
+so you want all the traces in a session to be in one place.
+For example, for all our honest interactions,
+if you want a particular session,
+all the traces to be under a particular ID or to be grouped,
+then you can use threads.
+So threads help you tie traces together.
+So let's say you want to have all the traces
+for a particular session,
+you can generate a session ID for each session,
+then pass that as a thread ID for the trace.
+In that, the traces in that session
+and they will be logged under that particular thread.
+So, but yeah, we'll just focus on traces.
+And we basically have just two,
+our two run types, LLM and the tool.
+The names are Dispatch and OpenAI.
+But let's go through this table first and see what we have.
+So first is the name.
+Anywhere you see chat OpenAI,
+it's talking about the call to the LLM.
+And anywhere you see Dispatch, it is our tool call
+because it's basically picking the name of the function.
+We didn't give it a specific name.
+We just give it a run type,
+but you can give it a specific name
+if you want to distinguish it.
+Yeah, it just picked the tool name,
+so we call it Dispatch.
+There's an error here,
+but I don't think that concerns us.
+So let's continue.
+So we have the name, then we have the input.
+Input is what went in,
+what went into the tool,
+or what went into the model.
+So as you can see, what's entered the model,
+the tool, we see a lot of plan.
+It keeps updating the plan.
+This is basically the plan to updating the plan.
+Then we see some other entries into the model.
+You see user, some tool calls also going into the model.
+You see Dispatch calling spawn agent,
+the assistant replying.
+Those are the type of inputs that,
+or rather you can see the input
+that is being passed to each call.
+Then you see the output that is coming out of each call.
+I created a readme to create PyTest suite.
+You can expand this to kind of see the whole thing,
+or we can click to it to see that.
+For errors, we don't have any error
+for all the ones that we're currently looking at.
+The time, start time, the time it started, the latency.
+And latency flag, the red is kind of indicating
+that, yeah, you might want to check this,
+but we know that model calls are going to be slow,
+but, or can be slow,
+but you want to check the ones for dispatch too
+to see the ones that are taking too much time.
+So yeah, we have other stuff that we didn't set up,
+but they are very, very important for observability.
+Dataset and annotation.
+So datasets, if you want to run this against any eval,
+so this is what it is indicating.
+If you tie it to any eval,
+it's going to indicate the dataset
+that you're running it against.
+Then tokens that are spent in each call.
+Chat dispatch doesn't spend any tokens,
+so we don't get anything for dispatch under this line.
+Then the cost for each.
+This gives the time to first token.
+It's not logged here.
+Probably OpenAI is not sending that information.
+Then we have metadata, feedback,
+reference example, and all that.
+But if you want to really see information,
+you have to click into this. You can filter.
+For example, if I go to LLM,
+I'm only going to see the LLM traces.
+If I go to tool,
+I'm only going to see the tool traces.
+Let's see what happens if I click both of them.
+Oh yeah, both of them show.
+So it's the same thing as not clicking any of them.
+You can also see the successful traces,
+the one with errors,
+the ones that were interrupted,
+the ones that are pending.
+So those are ways that you can filter.
+Then we can click into any of these calls.
+Let's say we're chat, OpenAI.
+You can click into it.
+So it does this blade view.
+That's kind of pretty cool.
+You can just see it sliding.
+And from there, you can see what entered. See the user.
+So you are evaluating whether an agent
+has completed a user's task.
+So this is a RALF loop.
+This is the RALF loop.
+This is the RALF loop doing its thing.
+You are evaluating whether an agent
+has completed a user's task.
+So this is a RALF loop input.
+And this is a system prompt for the RALF loop, rather.
+And you can see it's passing in the whole plan.
+And we are seeing the ones that have been canceled.
+So you can actually see what is going in.
+You can see what is going into the model for that call.
+Even the log is going in as part of the plan.md file.
+And we see the output. It says done.
+It says done, which is what it's going to do.
+So you can actually see what is going in.
+You can see what is going into the model for that call.
+Even the log is going in as part of the plan.md file.
+And we see the output. It says done.
+It says done, which is what we told our RALF loop
+to tell us whenever everything is done.
+And it says all tasks related to building the FlashQuest API
+for the small blog have been completed,
+including user registration, code operation,
+database set up, and all.
+So that's pretty cool.
+Let's see if we have additional, yeah,
+definitely we have attributes.
+Metadata, so it's max tokens.
+Traceable, method is traceable.
+Model is GPT-40Many.
+Model type is chat model.
+It's a chat model.
+That's something that LangChain kind of
+uses to indicate models that you can chat with.
+We call it chat models.
+But mostly frontier models.
+Provider is OpenAI.
+It's top, it's temperature.
+OpenAI seems to be sending back an object.
+So LangChain is just basically capturing what is cutting back.
+Then it gives you some runtime information
+too, like the library, the platform. We're on macOS.
+The implementation, Python implementation, Python
+runtime, the Python version, the SDK, and the SDK version.
+So these are a wealth of information
+that you can get from the dashboard.
+You can also kind of just go into the input
+and just investigate that alone.
+Go to the outputs and just check on the attributes.
+So you can just use these quick buttons to filter down.
+Let's go into one that is more interesting.
+Let's look at a dispatch that spawns a sub-agent.
+Yeah, dispatch that spawns a sub-agent.
+And some of them have trees.
+So if you, OK, this is actually already opened.
+So we are from dispatch.
+It calls a sub-agent.
+That is sub-agent react loop. It calls that.
+That is the name we give that chain.
+And then we see the GPT-40 mini call.
+As you can see, we have some information here
+that is popping up when I hover over it.
+You see the start time, the end time, the cache hit rate
+when I'm using caching.
+The input took 34% of the tokens,
+which are important information.
+Are you sending too much?
+And also output.
+So when you're seeing your cost rise,
+is it the output that is becoming too much
+or the input that is too much?
+And we see the total here also and the total spend,
+which is basically just an approximation.
+So see, the input, we have fields, spawn sub-agent.
+The task that I give the sub-agent
+is to write Py tests covering IP paths and at least three edge cases.
+And the output is what I give as the output.
+You can even see the script it wrote.
+So you are seeing everything that
+is happening behind the scenes.
+And you're seeing it in the order with which it's happening.
+This table is ordered based on the last.
+It starts from the last call, and it goes down.
+It goes down to the very first call.
+So that's kind of the order.
+But you can use the order tools to kind of just order it
+in a different direction.
+But you can see the files.
+Straight from your dashboard, you can see the files
+and even present a summary of what it got back.
+Then let's look at another one. What's here? Trace tree.
+OK, these are just settings for how you
+want to see the trace tree.
+Attributes, just filter down to the attributes.
+Let's look at another one.
+Let's say tool call, a tool message by the chatbot.
+So here we see, you see if I hover over this,
+you get that quick information, which is pretty cool.
+Then you see the tools.
+These are the tools it called for this particular operation.
+Called the read tool, called it with a string.
+OK, these are just the two definitions themselves.
+So the write tool itself, the git status tool,
+these are all the tools it called for this operation.
+And we see the input is a system prompt
+that comes from the harness.
+There's a system prompt that is coming from agents.md, project memory.
+But it basically didn't do anything here,
+maybe because we've not exited the session.
+So that old compensation process has not
+kicked in to update the project memory.
+We're still just passing it, even though it does nothing.
+Then also, another system prompt from our plan,
+because our plans are also sent out system prompts.
+So it passes that in also.
+And now you can see how the tools are getting their tasks.
+Update plan, update task, include read me,
+reset up, all that.
+So it's calling these tools to update the plan.
+These are the tool call messages it is sending.
+And this is the tool actually performing
+the operations itself.
+And we get the output.
+It says all tasks have been updated, blah, blah, blah, blah, blah.
+And it gives us all this.
+And we also have metadata.
+We have metadata with every single one.
+Let's look and get another one that will look interesting.
+We've seen, oh, this is a user message that's passed in.
+But a lot of user messages are even
+passed in by something like the ralph loop or the plan checks
+and all of that.
+So it's not actually representing
+what comes from us all the time.
+The loop is recalling itself.
+And it's recalling itself like a user message.
+OK, is there any other interesting one here? Update plan.
+What does update plan do?
+So it just gets a tool to call, which
+is update plan, the arguments, and the task that is to update.
+And it just tells us, yeah, the plan was updated
+and gives us the attributes.
+So that's quite a simple one.
+So yeah, that is your dashboard.
+And you can see we can now dig in into every single thing
+that is going on.
+Like I said, this is the order with which it happened.
+And it shows the last one at the top here.
+And LangSmith also provides some very cool tools
+that you can use to search.
+You can search for a particular name.
+Let's say where the name equals dispatch.
+And it's just filter everything only with dispatch calls.
+You can say where input content is of a particular string.
+And yeah, you can have that.
+Input content of a particular string.
+And you can enter that string.
+And it's going to filter by that string.
+You can also go really complex with this.
+Let's say latency not greater than.
+You want to find where latency is greater than.
+So it's greater than, let's say, 10.
+To filter anywhere the latency is greater than 10.
+Probably that's a threshold you want to really, really
+be particular about.
+No operation should take more than 10 seconds.
+So this is something that you can also filter by.
+And as you can see, it gives us all the operations
+that the latency is greater than 10.
+You can also do this for cost, I believe. Let's go. Let's see. Total cost.
+Total cost greater than, let's say, 0.1.
+No, I don't think anything is above that. Let's do 0.003.
+I probably am not writing something well here.
+Probably I'm not using the right.
+Let me put a dollar sign.
+However, I don't think I'm getting the cost values right.
+But you can definitely filter by cost also.
+So you can kind of use it to filter your data based
+on factors you've suspected.
+For example, you see that it's consuming too much tokens,
+you want to check for a token threshold.
+If it's consuming too much money,
+you want to check for a cost threshold.
+You can also drill down to completion tokens, prompt cost,
+and stuff like that.
+And you see it's actually keeping
+track of your recent runs because it recognizes the fact
+that you might want to run a particular filter several times.
+So just to make sure that it's keeping that for you
+so that you can just have them as quick links,
+I can click on them to filter by that particular condition.
+As you can see, I just quickly jumped to the latency
+being greater than 10.
+And it gives me all that.
+You can also, I think in views, you can pick the columns to,
+is that in views?
+Let's see, format, no, not format.
+There's a place where you can pick the columns you want to see.
+Oh, yeah, columns, yeah, columns.
+So you can toggle the columns you want to see here.
+For example, let's say I don't want to see the, for some
+reason, I don't want to see the start time.
+So it will remove the start time here.
+If I don't want to see data set, this data set,
+but if I toggle it off here, you see it disappears.
+Annotation queue also disappears.
+So you can pick what you want.
+And you can return them back when you need them.
+So yeah, that's the Langsmith dashboard.
+And after this, we're going to be going through some workshops
+where you can take traces and use this to investigate issues
+inside your honors.

@@ -1,0 +1,176 @@
+So the previous environment that we designed was using a fixed docker image.
+It was using the Python 3.11 slim image.
+Now that environment is scoped to Python.
+But what if we want to run Node.js?
+What if we want to run Rust?
+What if we want to run Golang, for example?
+How do we do that?
+We're not trying to create a Python coding agent, we're trying to create a general coding
+agent that can write JavaScript and run it successfully.
+And as well do the same with Python, do the same with Ruby or anything that we want to run.
+So we have to take charge of what our environment contains.
+And this is not going to be good enough.
+It might serve as a base, but we need to build our own docker file, tell it the runtimes
+to install, and even install some utilities like jq for processing JSON files and stuff like that.
+Or something like a fast search tool like grep grep.
+Yeah, that's what we want to build.
+So in this video, we're going to be building out our own custom docker file to customize
+our environment.
+And by the end of this video, our container is not going to be a minimal one, but it's
+going to be a purpose built environment for coding agent work.
+Now, before we begin, I always like us to be on the same page with our design decisions.
+Very, very important.
+Understanding why is one of the most, if not the most important thing now, especially now
+that we have all these agentic tools coding for us, including the one that we're building right now.
+So what are our design decisions?
+And the first is that we're going to be pinning it to a base image.
+This time, we're going to use this image and put it in quotes so that I can highlight it.
+Python 3.11 slim bookworm.
+Yeah, we're using bookworm, which is a Debian distro.
+And as Python 3.11 and pip installed, so those are pre-installed, everything else, Node.js,
+our CLI, our entire CLI tool belt, we're going to be adding that by ourselves.
+The second design decision is that we're going to be installing Node.js 20 LTS.
+Yeah, we're going to be installing Node.js 20 LTS, version 20, the stable version.
+And we're going to be using a Node source script.
+Now why are we doing this?
+By default, Debian's Node.js package is several major versions behind.
+We don't want that.
+We want to use something that is latest.
+So we're going to be installing Node.js 20 LTS via the Node source script that I've said
+is a standard production-grade Node.js, especially on Debian systems.
+And also, it's a good trade-off between the very latest Node.js, which I think is like
+22, and, you know, something as old as 16 that Debian will probably throw at us.
+But you can bump your own up, no problem, feel free to install the Node.js version that you want.
+But we're going to be going with 20 for this build.
+The next decision is that we want a CLI tool belt that is complete enough for a coding
+agent to perform all the tasks it needs to perform.
+Honestly, what I'm trying to go out right now is just to have all the utilities in our
+tool belt for everything we're going to do till the end of this course, so that we don't
+have to be rebuilding the image.
+So for now, our list is going to be made up of things like git, core, wget, jq, ripgrep,
+fdfind, and all the SQLite.
+We're just going to pack enough stuff inside to make sure that we have everything that
+a coding agent will need to perform its work.
+If we find any other thing later, yeah, we can add it, but for now, we're just going
+to add something that is substantial enough, roughly around 12 packages, not to add too
+much weight on the image.
+There are also some things that we're going to avoid.
+For example, things like nano, we're going to avoid tools like nano, vim.
+Why do we need that when we're going to be using our read write tools?
+Also sudo, we don't need sudo, because we're operating as the root user in our container already.
+So we don't need that.
+And we're not, we're just going to be adding Node.js this time, no Ruby, no Go, no Java.
+If you want to do all that, you can add it.
+But overwhelmingly, most people just go Python, JavaScript environment and all that.
+But sure, it's not like coding agents don't do Go and all that.
+But if you want that, you can add it for this harness, we're just going to be sticking
+with JavaScript and Python.
+So yeah, that's basically all the decisions we need to be on the same page over.
+And now we can move into our code editor to continue this build.
+So back in our harness, our harness is growing.
+Back in our harness, the first thing we're going to create our Docker file, we're going
+to create our Docker file, then we're going to build the image, we're actually going to
+build the image manually, we're not going to tell our harness to build the image that's
+just going to lead to a very, very frustrating block process.
+We're going to build the image manually, once the image is built, our harness can always
+pick it up and spin up a container super fast.
+And once we do that, we can then go to our config file and tell it to point to the image
+that we built instead of pointing to this Python 3.1.
+So those are the steps. Let's begin.
+Like I said, the first thing we're going to do is create our Docker file, we're going
+to be creating it inside the sandbox folder, because it scopes it to the sandbox module.
+If you create it outside, some people can mistake it for the Docker file for the entire
+harness project.
+So it's better it stays here.
+So for this, I'm just going to copy over the code, let's see what's inside.
+So the first thing, like I said, we're basing it on Python 3.1.1 slim bookworm, it's going
+to be non-interactive, because we don't want it to be prompting us to enter anything while
+a terminal session is going on.
+Also, we install common utilities that the agent will use via bash.
+As you can see, gate, call, wget, jq, unzip, zip, less, tree, ripgrip, fdefine, sqlite,
+openssl, buildessential, yeah, that's basically our list.
+And then we kind of symlink fdefine to fd because of some naming conflicts like that, just to
+make sure that it doesn't interrupt errors.
+And this is the point where we install Node.js, we install Node.js 20 using a Node source script.
+So we run this call command to get it, and we run the bash command to install it.
+In our working directory, we set it to workspace, which is our sandbox workspace.
+And yeah, we don't need to have entry point because our base image already runs sleep,
+which is going to keep our container running till we exit it.
+So this is our Dockerfile, which is all good.
+And now let us build this, let us build this is the manual build I'm talking about.
+Let's build this into an image that we can now spin containers from.
+So to do that, I'm going to say docker build dash F, then we point to our Dockerfile, sandbox
+Dockerfile, say dash T, give you a tag and say agent honors 0.1, agent dash honors 0.1,
+then we give you the context, give the context is required, even if you don't have one.
+So Docker build, we point it to the file with this flag, point to our file, and we tell it to build.
+Now this is going to get wild.
+This is going to take a while, because it's the first build because it needs to pull the
+image and do all the installation and stuff.
+But subsequent builds, except they contain long running commands are going to take long,
+but it's going to take a while.
+It's going to pull the base image is going to install the utilities is going to install Node.js.
+But once it's done, it's going to be a beauty to work with.
+So let us hit enter and kickstart the build.
+As you can see, kickstarting by pulling the base image and I will go on and on and on.
+I don't want you to have to see through this.
+So I'm just going to cut to when everything is done.
+So our build is done.
+That took like five minutes or so.
+I'm just going to clear the build logs.
+Now let us verify if it succeeded.
+Let's see if we have an image.
+Now the easy way is to just go to Docker go to images and as you can see, we have it here.
+AgentHarness 0.1. Awesome.
+We now have our custom Harness image.
+You can also verify it from the command line here.
+We can say Docker images, then we want images that have the prefix AgentHarness.
+And we can see AgentHarness 01.
+It's about close to 700 MB, which is manageable, still less than one gig.
+And now I'm just going to take this string and go to our config file.
+And what we're going to do is to update our image, our sandbox image variable.
+So I'm just close this sandbox image. Yeah.
+So now instead of Python 3.11 slim, we now use AgentHarness 0.1, our custom image.
+Let me also update comment so that can explain that while you're going through the code.
+So we're all good. We're all good. We're all good.
+Let us test out this image.
+Let's test out this image.
+We're going to use it to run the Harness session.
+And now our new container should be created from this image to be created from this image.
+And this time is going to be very fast because we already have this image on our system.
+It doesn't need to pull it or no network activity.
+Let's say what tools or not sorry, I need to pull up the Harness first.
+I'm so excited about running our own custom image.
+So we're in you see super fast, like very, very fast.
+We're using a local image that we built ourselves. Awesome.
+Let's see what tools and runtimes are available in this environment.
+What tools and runtimes are available in this environment?
+Let's see what it tells us.
+Is the environment that we have Python and Node.js.
+So it gives us a whole list.
+It tells us yeah, for file system tools, we have read, write, list, make dir and all that.
+Let us ask it to run a Node script.
+I think that will better show us that Node is running.
+It's something that the old Python won't be able to do.
+But first, let's ask it which Python version is it running?
+Which Python version are you running?
+So it still tells us the same Python 3.1.16.
+So we're definitely in the container.
+Now let us check if it can run Node.
+So run Node-e console.log 1 plus 1 to verify that Node works.
+To run that, it says Node is working correctly. It outputs 2. Wonderful.
+Which version of Node.js are you running?
+The environment is running Node.js version 20.20.2. Awesome.
+That's the Node 20 that we installed.
+Let's use one of these system utilities that we installed.
+Let's perform a fast search to search the workspace for the word agent.
+Anywhere agent is mentioned, let us know.
+So it says the search for the word agent found in the following file.
+So we found it in agents.md, the place where we said this file is the agent's durable memory
+across sessions.
+And that is our workspace inside agents.md.
+That's the first line. Yeah.
+That's the very first line.
+So that's pretty cool.
+Now we built our own image.
+We assigned the Node version that we wanted, gave it the tools that we wanted, and now
+we have a predictable environment that our agent will always run in.

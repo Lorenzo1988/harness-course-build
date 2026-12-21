@@ -1,0 +1,243 @@
+Before we start the lesson in this video, let us quickly demonstrate something. So we are in our
+honest folder. Let us pull it up That agent
+Now remember we're using GPT 4 or mini which is very old is very old and it's very good for this type of practice
+So you definitely know that the more current models are going to give you better performance
+So anything you're seeing here can only get better. Let us ask it this question Who won
+The 2026 World Cup who won the 2026 FIFA World Cup now
+Definitely if you're familiar with football or soccer, you know, it is Spain Spain and Argentina
+played the final Spain won
+But there's no way this honest is going to know because the model it is using has no idea
+The model it is using as a cutoff date of nearly two years ago, but let us ask it and see what it will say
+Now this is very very interested
+The FIFA 2026 FIFA World Cup has not occurred yet
+It has not occurred yet according to this model by this models understanding
+We have not played the FIFA World Cup
+But you and I know that the FIFA World Cup ended like a month ago at least from the time
+I'm recording this video today is a August 27. I think yeah, August 27. I just checked my time
+I was 27 and the FIFA World Cup had already ended and Spain won but to this model
+It has not occurred yet says it is scheduled to take place in North America from June to July 2026
+That is the knowledge cutoff problem. We're talking about and that's what we're going to be fixing in this video
+But I wanted you to see this first
+I wanted you to see this gap first
+So that you really understand what we are talking about the fact that you can go into your AI chat
+bots and get the correct
+Answer is because your AI chat bots are all honest. They're all honest is even augmented with all
+the different tools
+In this course, so let us exit this and
+See how we can implement search in this harness now to implement search
+Web search because as a solution to this cutoff
+There's no way we can solve this knowledge cutoff problem without going to the web to get our answer
+So that is a solution
+We are going to be going to the web to get our answer and we're going to do that by implementing a search tool
+That can go to the web with a query that the model doesn't have an idea about and search for us now
+to implement that
+We need a search service. We need a search service. It's not something that we just build natively
+We need to actually connect to a service that will help us browse the web and there are different options
+So we have the Google custom search or the SAP API, which is quite good
+I've used it a couple of times its general purpose gives Google results comes as JSON
+It's powerful, but it can be pricey can be pricey and it gives you it just dumps the raw Google listings
+And you might need to do a lot of post-processing. So down one side
+Then we have the brave search API research API. It's also general purpose that a decent free tier
+also produces structured
+JSON same role is things as the Google SAP API
+So you also need to do a lot of post-processing then we have dr. Go instant answer API
+It is free don't need an API key
+But it only works on specific query types like definitions you want to do a calculation is a general search
+You can just you can just throw anything at it. It has a limited scope. So yeah, might not be the best
+Then we have perplexity API perplexity API. It is an LLM augmented search
+That's high quality summaries
+But they all come at a higher cost and it's summarization is kind of opinionated to what perplexity
+Want you to see it as yeah
+The perplexity models are going to decide what the summary is going to be at the end of the day
+So it is not like raw truth from the source
+Then we have Tavoli we have Tavoli Tavoli is purpose-built for LLM and agent use cases
+It returns clean results. So it has already cleaned everything from you. No raw JSON
+Give you an LLM friendly summary. That's a simple API
+It has a free tier of a thousand requests per month and it also comes to Python SDK
+And we're going to be using Tavoli and we're going to be using Tavoli if you've kind of sneaked into
+this section You see? Yeah
+We're going to be using Tavoli and even if you look at everything we said it about these guys
+Tavoli is kind of our best option. It's also a personal preference of mine because whenever I'm
+building agents with long chain
+That's also what I use native to long chain too, but it doesn't make a case for it
+First it is designed for this type of use case. Tavoli API knows that the caller is an LLM
+It knows that somebody's not typing into a text box on Google or DuckDuckGo
+It knows that it is an LLM that is requesting the information
+So the response ship that comes back is exactly what an LLM would like to consume. Perfect ship
+No need to post-process raw HTML. You have the answer summary. It ranks the list. It's just lovely
+Also, the answer summary is genuinely useful
+Genuinely useful for many questions like let's say what's the current node LTS
+Tavoli has an answer field that is a direct answer that it just gives to the model. So the direct answer clean
+Ready to use by the model
+Also, the free tier is enough for this course
+A thousand requests a month. That's good enough for you to learn
+I wouldn't know what you're doing to need more than that
+But for this course a thousand requests a month is just awesome. Then also the integration is seamless
+It is simple. It's just a simple post request to a search endpoint
+We use a bearer or token and you're good to go. And did I mention that there's a Python SDK?
+We're already using Python for our honest so that just works seamlessly plug and play now before we build first
+You need to go to the Tavoli website. If you don't have a Tavoli key, you need to go to the Tavoli website
+It's at Tavoli.com. So you go to their website very very simple. You can sign up with I believe they have a OAuth
+So you should be able to sign up with your Google account and stuff
+Yeah, so concern with your Google account and all that sign up with your email
+You want to use OAuth and once you're in you see your API key on your dashboard
+It's basically screaming at you get your API key and you can then continue this course with your API key
+So that's a prerequisite to this for you to use Tavoli
+You need to come and sign up here and get an API key and then you can continue with us in VS code
+I have your code first. Let me
+Clean this up and close out of it. The first thing we need to do
+And you will need to do is to set up your API key in your environment file
+I'm going to be doing it in the dot
+Env dot example because I'm not going to show you where I put my API key for Tavoli
+But I'm going to do it here so that you also know how to add it and
+Also, you will see it in the repo so that you know, you can just simply copy this line and add your key
+So we're going to add it with the Tavoli API key environment variable and you simply put your value here
+Well, like I said, you're going to be doing it in the dot env file
+So I'm going to do that in the dot env file now and come back when I'm done. So good
+I have my environment key set up in my dot env file. Now we can proceed
+Now we're going to be making four changes to our project
+The first thing we need to do is to install the Tavoli Python SDK to install the Tavoli Python SDK
+We add it to our requirements.txt and we run our install command
+Then we need to add some configurations to our config for Tavoli
+Then we need to add our search tool. We add our search tool
+we also update our system prompt so that it now knows that we have a search tool and
+Then we can run our harness with a search feature. So let's start with the first step which is
+getting the SDK in place
+We're going to add Tavoli Python anything greater than 0.5 is good
+Greater than or equal to 0.5 is good. So we add that. Next we install it. Let us pull up the command
+line pip install dash R
+requirements.txt
+Let's get that package into our project So done
+Close out of it. The next thing we're going to do is add a new configuration to our config file
+It will basically tell Tavoli how many results we want to return per search
+We don't want to return like 20 results and confuse the model. So we just want to have a limited list
+Just going to come down under the sandbox definitions and add a web search section
+So add a web search section the default number of search results to return per query. The model can override this with
+max result argument on the web search tool
+5 is a middle ground enough context to be useful. Not so many that the response bloats. So 5 is good
+Our next thing we're going to do is add our web search tool. With our web search tool
+Going to go into our tools folder
+Where's that? Tools
+And create a file web
+underscore search.py So
+We have a new tool in the house web search, let me close out of this
+So I'm just going to grab all the code for that and bring it here
+So we can go through. So let's jump up
+So web search tool knowledge injection be a Tavoli's LLM optimized search API
+Fills the temporal knowledge gap named in lesson 6.1
+Things the model doesn't know because they happened after its training cutoff or moving target facts
+that need verification
+Like something like library versions. They are always a moving target
+You like you say what's the current version of Python?
+That's a moving target. This depends on the time you are watching this course
+Depends on the time you are building your RNS. Everything just depends on the time your RNS is running
+So let us see what this file does. First we import OS to get our environment variables
+Then we import Tavoli get the Tavoli client
+We import tool because we are going to have a web search tool and from our config
+We import the new web search max results configuration that we added
+Then we have this format results
+Method which basically turns Tavoli's JSON response into a markdown-ish text for the model
+By the way, I don't know if some of you know LLMs love markdown. LLMs love markdown
+That's why everything about skills everything about agents and stuff is all in markdown markdown markdown
+So LLM loves markdown. LLMs love markdown. So it's good. We convert our response to markdown
+so what we simply do is extract our answer and we
+Write it into a web search results header And
+Give you the query and tell you that yeah, the next thing is the answer and then we'll just give you the answer
+Like a list a list of answers down here everything starting with source
+We tell you the URL. We tell you the content. So these basically the line where the lines are appending. This is the
+End-to-result is the title is URL and then this the content as basically what we're giving to our LLM
+So that's good. It's all for this function. If no sources were returned. We just say no sources were
+returned and we just skip
+So these formats and this is our actual web search tool takes in our query and we can also
+Specifically tell you the amount of results we want so we can prompt the model to say yeah check
+like the first 10 results
+So it will override that
+setting that we have in config
+So search the web for current information and return ranked results use this when the answer requires information
+The model doesn't know or wouldn't know from training things like post cut of events current
+software versions recent releases
+Moving target facts prizes availability of share announcement and stuff like that also useful for
+referring claims where accuracy matters
+Do not use for information the model reliably knows well established facts general programming knowledge
+You know for things in the workspace things in agents of MD. That's things are already in context
+Search consumes API quotas and add latency use it when it ends its place. So don't just search for everything so
+First we check if max results is defined
+If not, we just default to what our config says get our tabuli API key
+If it's not available, we tell the honest that yeah, they don't have a tabula via API key so they
+can't search the web
+They mean in the eyes. So then we try our
+Such oppression we create a new tabulate client
+We search with our query our max result and we tell it to include answers because sometimes you just
+include only references
+You actually want to specify that else you get an exception
+We just say that your website field and the model will have to deal with that. Then we return formatted results
+So that our web search tool
+Nice and clean now, let us register it
+We need to register it as one of our tools so that our honest can have access to it to do that
+We just go to the init file inside tools
+Always know which init file you are adding to don't add to the wrong init file
+So we have that imported which is good. I also close out of our web search tool There's honest
+Let's close the honest for now
+What else? Yeah, we need to update the system prompt of the system prompt with a new web search category
+so I'm just going to go to that wonderful system prompt that we have been building up and
+Just after the git tools before the bash tool we're going to add details about our web search so
+Okay, so this is a bash tool you have one more tool the bash tool
+So it's always like the last because we said you have one more tool
+So every tool instruction has to be coming before bash. So this is the this is the git tools
+There's the bash tool. So we just add it here
+Good let's go up
+Says you also have a web search tool. We define the syntax or the signature
+Tool for fetching current information from the internet use it when the answer requires information
+that wouldn't be in your training data
+post cut-off event releases and
+Announcements current software versions like what's the current node LTS version moving targets are
+facts like prizes availability of shared documentation
+for fast-moving libraries
+Verifying claims where accuracy matters more than speed do not search for information. You reliably know from training
+That's well-established for general knowledge and all that
+We've already said this prefer specific queries over keyword stuff ones like just be very compact with your queries
+For example, what version is the current node LTS gives better results than node LTS fashion
+current. That's very very big
+So you are okay. This is the bash. So this way the search ends and bash starts here
+So this is good. Now. We can test the honest now
+We can test the honest remember your docker container should be on your docker
+Software rather should be on the docker process should be active. So remember that let us bring up
+our honest It's a python-m
+Honest dot agent
+Should now be web search tool active. So we don't mean to honest. Let us ask you that question
+again. That's World Cup question who won the 2026 World Cup
+Let's see if we try to just dip into his knowledge base or call the website to wow
+It's almost a sieve our agent is possessed by a new spirit it can now tell us that Spain
+Won the FIFA World Cup
+Defeating Argentina 10 in the final after extra time this victory marks Spain's second World Cup title
+Interesting didn't we just ask this same dude and he told us that it has not occurred yet
+And suddenly it has time-traveled with the website tool and now the World Cup has taken place and
+this is just wonderful
+So yeah, that's pretty cool. Let's ask it another
+Programming based question. What's the latest?
+release of the open AI Python SDK
+Because I'm very sure the one we're using is not even the latest so let us check these are fast-moving libraries
+So we surprised so it tells us the latest release of the open AI Python SDK is three point three point one
+Which was released August 192026
+I'm very very sure I started recording this course and we installed that package before August 19. So let us
+See, let's just see if we can even verify which one we have on our system. We're to open a new one line
+I'm going to allow the
+Envy to kick in so good. I'm sure that we're in the virtual environment
+Then I'm going to say peep show open AI
+See we are on version two point four four point zero to tell you how fast some libraries move the current version
+according to our honest is three point three point one, but
+When we started this project, it was two point four four or when I started recording this course was
+two point four four
+Probably by time you started yours. These might even be outdated already. This might be outdated already
+Let's ask it for something that it doesn't need to search for because come on
+You can't search for everything that's going to be too much consumption of web tokens latency and
+all that. So let's say what does the LAN?
+Function do in Python? What does the LAN function do in Python? This should come from his knowledge base
+It's just easy boom straight up
+No latency and all that just deep into his knowledge base and tells us the LAN function in Python
+returns the number of items in
+An object this can be applied to various data types including strings lists tuples and dictionaries
+and it even give us some examples
+Which is pretty cool. So yeah, that's web search in action
+And now we have been able to block the knowledge gap that comes from cutoff
+What about the one that comes from private data that comes next?

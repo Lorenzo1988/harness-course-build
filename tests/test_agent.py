@@ -16,6 +16,41 @@ def response(text=None, command=None):
 
 
 class AgentTest(unittest.TestCase):
+    def test_budget_summary_and_next_turn(self):
+        client = Mock()
+        create = client.chat.completions.create
+        create.side_effect = [
+            response(command=f"echo {i}") for i in range(agent.STEP_BUDGET + 1)
+        ] + [response("Riepilogo"), response(command="pwd"), response("Fine")]
+        with (
+            patch.object(agent, "select_model", return_value=(client, "test")),
+            patch.object(agent, "load_agents_md", return_value=""),
+            patch.object(agent.registry, "dispatch", return_value="ok") as dispatch,
+            patch("builtins.input", side_effect=["Inizia", "Continua", "exit"]),
+            patch("sys.stdout", new_callable=io.StringIO) as output,
+        ):
+            agent.run()
+        self.assertEqual(dispatch.call_count, agent.STEP_BUDGET + 1)
+        dispatch.assert_called_with("bash", {"command": "pwd"})
+        summary = create.call_args_list[-3].kwargs
+        self.assertEqual(summary["tool_choice"], "none")
+        history = create.call_args.kwargs["messages"]
+        self.assertIn({"role": "system", "content": agent.BUDGET_HIT_MESSAGE}, history)
+        self.assertIn({"role": "assistant", "content": "Riepilogo"}, history)
+        self.assertIn("Riepilogo", output.getvalue())
+
+    def test_empty_final_message(self):
+        client = Mock()
+        client.chat.completions.create.return_value = response()
+        with (
+            patch.object(agent, "select_model", return_value=(client, "test")),
+            patch.object(agent, "load_agents_md", return_value=""),
+            patch("builtins.input", return_value="Inizia"),
+            patch("sys.stdout", new_callable=io.StringIO),
+            self.assertRaises(RuntimeError),
+        ):
+            agent.run()
+
     def test_follow_up_tool_call(self):
         client = Mock()
         client.chat.completions.create.side_effect = [

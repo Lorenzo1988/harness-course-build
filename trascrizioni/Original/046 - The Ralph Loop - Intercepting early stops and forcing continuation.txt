@@ -1,0 +1,756 @@
+In this video, we're going to be implementing the Ralph loop.
+We're going to be implementing the Ralph loop.
+Now, Ralph, simply put, in my own words,
+is a hook that checks your agent's operations.
+It checks it at every turn,
+and what it is meant to do is to check if the agent is actually done.
+Even if the agent says it's done.
+Even if the agent says it's done and it wants to
+return control back to you so that you can prompt it again,
+Ralph is going to fire.
+Ralph is then going to check,
+are we really done with what the user asked for?
+If not, it is simply just going to prompt the agent by itself
+to continue the operation following the plan
+till every single item on the plan is done,
+till things are actually done.
+And it's not even just the plan.
+It would semantically check if we truly have a finished process,
+if we are truly done with the entire goal of the plan.
+And as we're going to see later in one of our design decisions,
+it is fully Harness-enforced.
+We're not going to be touching the system prompt.
+It is fully Harness-enforced.
+So the agent is not going to be the one deciding whether it's done.
+The agent is actually what we're checking.
+This is the Harness checking the model.
+The model is saying one thing.
+The Harness is going to be like, okay, let me cross-check that.
+Let me see if you're actually done.
+And if it is not done, it's going to by itself
+re-prompt the agent to continue.
+So that's what Ralph does.
+Now let us look at our design decisions for implementing this feature.
+First, we're going to be performing a two-stage check.
+A two-stage check.
+The simple one is just check our plan.
+Just check plan.md.
+Do we have open items or not?
+That's going to be our first trigger.
+So if we have open items, we definitely know that we need to run the Ralph loop.
+But we're not just going to be doing that.
+We're also going to be semantically evaluating everything in our current state.
+We're going to evaluate everything in our current state
+to determine if we are truly done.
+And if we're not done, we're going to re-prompt the Ralph loop.
+We're going to execute the Ralph loop.
+So Ralph is going to check both in the order that we have described them.
+You need to check the plan first, then do the semantic check second.
+Second is that Ralph is going to be user-invoked.
+We're going to be invoking it by ourselves, not automatically.
+Now, what this means is that when we want to run a multi-step task
+that we know that would need Ralph, we're going to tell it,
+use Ralph, we're going to Ralph it.
+That's basically how I'm going to be referring to that.
+We're going to Ralph that task.
+Now, I wanted to make it run automatically before,
+but that led to a lot of bugs.
+It led to a lot of regression bugs.
+Like simple conversations were calling for the Ralph loop,
+and that didn't make sense.
+In fact, there was a time it ran into an infinite loop
+because it was trying to re-prompt the user for a particular question.
+And when Ralph sees that, Ralph sees it as an incomplete task,
+then it re-prompts it again, then it asks something again from the user.
+It was just crazy.
+So I was like, okay, you know what?
+Ralph seems to be for specific purposes,
+so we're going to invoke it for those specific purposes.
+And there was sanity after that
+because even simple conversations were becoming something else.
+So Ralph is going to be user invoked.
+It's not going to be automatic.
+If you want it to be automatic,
+probably you always want to do multi-step tasks
+or you have a very sophisticated detection system.
+Yeah, you can have that, but make sure it doesn't regress
+all the features that we built that work normally
+or the ones that are user guided.
+So that's another design decision we're going to be making.
+Ralph is going to be user invoked
+so that it doesn't even affect some conversations
+that the user actually wants to guide the agent through.
+So that's another thing.
+Next, we're also going to be bootstrapping from a fresh context
+with our plan.md every time Ralph runs.
+So when Ralph decides to enforce continuation,
+it will print a message telling you,
+yeah, I'm enforcing continuation.
+It will clear the current message list.
+It will rerun the session, start bootstrap from system prompt,
+agent.md, plan, and everything.
+Then it's going to inject a synthetic continue message.
+It's going to inject a synthetic continue message
+and it will start to run the React loop as if it was fresh.
+So Ralph also kind of automatically helps you take care
+of all those context bloat issues
+because it's running a multi-step task
+and it's just focused on getting that multi-step task done.
+Another thing is that we're going to have a continuation cap.
+Yeah, if you leave Ralph alone,
+it's going to run indefinitely and you don't want that.
+So we're going to have a variable, a config variable
+that's going to be controlling how many times Ralph
+can actually run,
+how many times it can prompt the agent to continue the task.
+Remember, the agent probably has gone like five turns
+before he hits a Ralph invocation.
+So it doesn't mean that every time Ralph is running,
+that's actually the turns that the agent is taking.
+No, Ralph is only running
+when the agent is trying to say it's done.
+Then to perform his check,
+if he sees that the agent is not done,
+it will prompt the agent to continue.
+That is what Ralph is basically doing.
+That's another thing that we're going to have.
+Also, our goal capturing is going to be tied
+to the plan's lifecycle.
+So our semantic evaluator needs to know
+what the user actually asked for.
+And we know not every user input is a goal.
+The user might just be trying to have a conversation
+or just saying looks good,
+or can you add rate limiting or try again?
+That is not a goal.
+So capturing every user input as goal
+is going to definitely misinform the Ralph evaluating system.
+So the real signal that a multi-step task has started
+is that a plan.md has come into existence.
+Then when the user input causes the model
+to create initial plan, that input is the goal.
+That is where it fetches the goal from,
+from the input that actually generated the plan.md file.
+This is going to be when our Ralph loop
+is going to capture the user's plan.
+And once the plan.md file no longer exists,
+it's just going to reset itself.
+Also, like I mentioned earlier,
+we are not going to add any changes to the system prompt.
+This is a full harness feature.
+The full harness feature,
+harness is what is enforcing the Ralph loop.
+The model has nothing to do with it,
+because like I said, the model is what we're judging.
+The agent itself using the model is what we're judging.
+So with all that said,
+let us go ahead and implement our Ralph loop.
+So back in VS Code,
+the first thing we're going to do,
+like we've always done,
+is to add some configurations for our new feature.
+So I'm going to harness,
+go to config.py,
+go down, down, down.
+And then we'll bring some stuff in. Some stuff in.
+So we have a Ralph loop section now. Ralph loop.
+And the first is that maximum continuations,
+that cap we want to put on our Ralph injection.
+So Ralph maximum continuations should be 10.
+The maximum should be 10.
+Only we prompt the agent 10 times.
+That's the first thing.
+Number two, our continuation message should be continue.
+Just say continue.
+That's what you should inject
+when you want to prompt the model to continue
+following the tasks in the plan.md file. So continue.
+Then the Ralph model we want to use is our same model.
+The same model we've been using so far.
+This just shows you that you can change the model
+that you want to run Ralph.
+Maybe you want a more powerful model for some reason,
+or you want a model that better suits the type of tasks
+you're going to be giving your harness.
+So you can change that model.
+So you can specify a different model here.
+But here we're just using the same model.
+Next is the Ralph evaluation prompt.
+We're creating a template for it here.
+So you are evaluating whether an agent
+has completed the user's task.
+So we give you the original goal that it will capture.
+This is the one that is performing the semantic check.
+Give you the original goal that should capture
+the current plan that we extracted from plan.md.
+The recent conversation history.
+So it still carries that conversation history along with it.
+Then we now want you to ask, has the goal been met?
+Answer with exactly one of these.
+Done, that's the one sentence within,
+if the goal is fully satisfied.
+Not done, if meaningful work remains.
+Be strict, be very strict.
+If the agent's work is partial, incomplete, unverified,
+or if there are open plan items that haven't been addressed,
+answer not done.
+So that is the instruction
+that we're giving our semantic check.
+So these are the new stuff we're adding to our configuration.
+We can just close out of that now.
+Next thing we're going to do is to create a subsystem
+or submodule for our Ralph feature.
+We're also going to put that inside the NS folder.
+So I'm just going to call it Ralph.py.
+So our Ralph.py, now grab the code for Ralph.py
+and paste it here.
+It's good, let's go to the top.
+So many lines, 141, okay.
+Like half of compaction and tool offloading.
+Okay, so Ralph loop detects polite,
+agent stops mid-task.
+Evaluate whether the goal is met.
+First continuation in a fresh context.
+If it works, if work remains.
+Two-stage evaluation, the chip check
+for plan.md and the semantic check,
+which is expensive because we're making a model call.
+Then when Ralph decides to continue to first continuation,
+it doesn't just inject a message,
+it clears the context entirely.
+We run the session, start bootstrap.
+Don't worry to get the context from the,
+inside the system prompt, don't worry,
+to get the previous context or previous summary.
+And it will inject a synthetic continue message
+so that the persistent states will survive,
+the polluted context will not.
+So we get our configurations from here,
+get the ask open items and load plan for injection functions
+from our plan implementation.
+Then first we summarize the recent messages.
+So we want a summary of the recent messages.
+We don't want everything.
+So we get our summary with this function here.
+Then the semantic check,
+it will basically prompt by getting our goal,
+our plan and the recent summary.
+So it's going to use it to format that prompt
+so that this will be injected into that, our prompt,
+it will be injected into the placeholders.
+Where's our prompt again?
+Where did we put that? Oh, configure.
+So it's going to, yes, inject into these placeholders.
+So we do that.
+Then we send our request to the model,
+within the RALF model,
+basically GPT-4 mini for this demo.
+But like I said, you can always swap this.
+I will send you the prompt as a user prompt.
+We get the answer.
+The answer starts with done,
+we return true that we're done.
+We start with not done,
+we return false that we're not done.
+So I need to print this message.
+We say RALF, unexpected eval, response formats,
+treating as done.
+That's if this checks fails
+and we'll just consider it done.
+The user can always re-prompt it to continue.
+We don't want to keep running the RALF loop
+because we got an error within the RALF loop.
+And that will apply if we don't get a reasonable format
+like done or not done.
+So this is what is going to perform our semantic check.
+Then isGoMet, isGoMet, this is the actual check.
+IsGoMet will perform that first check,
+that strict check with the plan.md.
+It has open item, it returns false
+that the plan has open items,
+else it will run a semantic check.
+So this will always run first.
+This will always run first because it's a cheap one.
+And once it returns false,
+we know that we have to call the RALF loop.
+But if this returns true,
+we still want to perform a semantic check
+so that we know that we're actually done.
+So this is our main gate, isGoMet.
+ShouldFire, this was a function
+that was doing some work before,
+some substantial amount of work,
+but I refactored this code base
+and I just left it there.
+I just left it there for it to do
+a simple thing of returning the goal.
+And yeah, I just didn't want to change this.
+It was embedded inside the logic for agent.py,
+so I just left it there to just do that simple task.
+Then the one that builds the refusal to run RALF,
+if you try to run RALF and there's no plan.md
+to just tell you that, yeah, no plan.md exists,
+invoke RALF after a plan has been created.
+Ask the agent to draw up a detailed plan first, then we invoke.
+So we need a plan for RALF to run.
+Can't run without a plan.
+So if there's no impute,
+if you don't give it a task to run,
+because you have to run the RALF command
+with a particular task, like, okay, plan this,
+execute this, and stuff like that.
+So if you don't run it with that,
+it will tell you, yeah, you need to invoke it with an impute.
+You will see that in the demo,
+but that's what this function does.
+Then buildContinuationMessage.
+This one you're mostly going to see a lot
+when RALF has been continually invoked.
+It says, RALF continuation, iteration.
+So it tells you the iteration count,
+if this is the third iteration,
+if this is the fourth iteration.
+It says, agent stopped work,
+or agent stopped, but work remains.
+The reason, so it gives you the reason.
+Say, we're starting session with fresh context and continuing.
+So this is the message you always see
+when that loop keeps getting re-invoked.
+Then buildCapHitNotes.
+If we hit the max continuations for our RALF loop,
+this is going to be displayed.
+It's going to tell us that we hit the cap.
+It's going to return back control to us
+to decide what next to do.
+So that is the RALF model.
+And the next thing we're going to do
+is to integrate it into agent.py.
+Integrate it into agent.py.
+Now, because in agent.py, when RALF runs,
+it needs to basically invoke a new session
+of the react loop, dumps the previous one, runs a new one.
+A lot of refactors happen.
+Not confusing ones,
+but I extracted the react loop into its own function
+so that the RALF loop can always call it.
+So the react loop stays in its own function.
+The outer loop is still running as it should.
+So what I'm just going to do now,
+I'm going to give you the full refactored version of agent.py.
+We're going to walk through it,
+and you're going to see it on the branch for this lesson.
+So the full refactor,
+that's what I'm just going to dump in.
+We're not going to be going within this guys
+and adding things, changing things.
+I'm just going to give you the full refactored file
+that we'll walk through.
+Let's copy that.
+I'm going to copy everything here
+and replace it with a new version.
+So replaced, we see our run function running the old show.
+When we scroll up, some of you will be like,
+ah, this still looks kind of big.
+So yeah, it's just a different shape.
+Now I've left the modification comments there
+so that you can really know what changed
+instead of me telling you.
+So that when you look at this file,
+you can compare it to the previous one.
+You're like, oh yeah, this changed.
+Oh yeah, that changed.
+So first we added some new imports to this for Ralph.
+Basically these two,
+Ralph max continuations and continuation prompt. So we did that.
+Most of these other imports,
+you already know them, sandbox, memory stuff,
+compactor stuff, planning stuff.
+Then we brought this guy in from Ralph.
+We have shoot fire, Ralph shoot fire.
+We are importing shoot fire as a Ralph shoot fire
+so that we get specific with it within our run function.
+You can actually know what shoot fire.
+It's Ralph instead of a big function like shoot fire.
+It makes sense inside the context of Ralph.
+You know that you're looking at the Ralph module,
+shoot fire, but importing it is good.
+We give it this new name.
+Then it's go met, build continuation notice,
+cap is notice, plan refusal, go refusal and all that.
+We once again load our .tmv.
+We get our system prompt.
+Then here we get the consolidation prompt
+that we use to update our memory.
+Just as I've done before,
+you still have consolidate memory in place. That's fine.
+Wonder why it doesn't have his own, whatever.
+So we have consolidated memory,
+it's still doing what it does.
+We have run compaction.
+Yeah, consolidated didn't have this for some reason.
+So I don't know, probably some VS code weirdness.
+Let me get out of this.
+Well, well, let's collapse this though.
+At least save some space with that.
+So we have consolidated memory, does what it does,
+run compaction, they're all still doing what they do.
+This does, and you can see,
+I'm showing them from the lessons.
+They didn't change.
+They came from this lesson and didn't change.
+Our client, but now we have a new helper.
+We have a new helper.
+So we have this build initial messages helper,
+which now extracts all the responsibility
+of getting our system prompt,
+loading our system prompt,
+agents.md, injecting our plan.
+Yeah, so it just does that for us.
+So we have that as a new helper.
+We have another new helper here,
+which is one that extracts the React loop.
+Starts the React loop.
+So it just extracts that while React loop,
+still doing the step count,
+still running the two calls, returning.
+All right, it just runs the React loop,
+just runs the React loop,
+and it will return a message.
+That is basically what it aims to return.
+It just returns the message
+that will be printed out eventually by the agent.
+So we have this in place.
+Then we have now a new helper called runRalph.
+This is what is going to be invoked
+when we give our agent our slash Ralph command.
+So called by the slash Ralph command handler,
+runs the React loop,
+prints the assistant response,
+evaluates whether the goal is met,
+plan check plus semantic check.
+If not, we abuse context from scratch
+and injects the continuation prompt
+as a fresh user message.
+So good, good, good.
+What it does basically starts its continuation count
+from zero to run a while loop,
+which is to run the React loop.
+The React loop will still check if we have a message.
+These gates that we put there from the third chapter,
+just to make sure that if we don't get anything,
+probably there's an API key missing
+or credits exhausted
+because we do need to get a message back.
+Then we turn our assistant message back.
+We check if the goal is met. If it is done,
+we say the goal is met and we just exit.
+If not, we increase our continuation count.
+We check if it is up to the maximum.
+If it is equal to or above the maximum,
+we print that cap notice message.
+If not, we print that continuation message.
+We clear our message list,
+extend it back with the new messages,
+with the context and everything,
+and the plan.md and the agent.md.
+Then we continue.
+We tell it to continue with the user message
+and that continuation prompt.
+So we do all that.
+That's how the Ralph loop runs.
+Then we have our run function as we do before.
+We have our sandbox from chapter five running as expected.
+We have our compaction from chapter seven
+running as expected.
+Our terms reminder,
+you see that's build initial messages.
+That's what is now taking care of all our messages,
+our message initialization process.
+That's what is now taking care of that.
+Then we introduce a new session state here,
+which is last substantive impute,
+which is just a way for us to know
+whether we can extract our goal from it.
+So basically that's what that is doing.
+So we print agent ready as we always done.
+The usual commands,
+the one to first compaction,
+and now we're adding that you can have Ralph
+with an instruction to hand it a task.
+We then run our typical while loop.
+Our automatic compaction is running as expected.
+We scroll down, down, down.
+What other new stuff do we have?
+So we have a new block here,
+which basically runs all the Ralph stuff.
+So the Ralph command handling,
+we take the user imputes.
+If we have Ralph, user just says slash Ralph,
+we just use the default continuation prompt.
+We pass an instruction along,
+then that will be the instruction
+that will go into the Ralph location.
+This will refuse if no plan.md exists
+or there's no impute.
+There's no goal to guard against.
+So we check Ralph,
+check if the user just types Ralph
+or whatever they are typing starts with Ralph.
+So that tells us that, yeah,
+they want us to Ralph the task.
+So we load our plan for injection.
+If it is none, we say that there's no plan
+and we just continue.
+We prompt the user.
+Also, if the user doesn't pass any imputes
+to serve as the goal,
+we also refuse that.
+So we print out the build no goal,
+refuse our message.
+If the user types Ralph, just Ralph,
+then our continuation prompt
+is going to be that default continuation prompt.
+And if user types Ralph and something else,
+then that something else becomes our continuation prompt. If it is empty,
+we just still set our continuation prompt
+to this Ralph continuation prompt
+because it might just follow it up
+with an empty character.
+Even though I expect Tripp to take care of that for some reason.
+So yeah, then we run Ralph. We run Ralph.
+We give it our client.
+We give it our messages.
+Give it our compactor
+because it needs to be running the compaction stuff.
+It also runs compaction.
+So they all play together.
+Then we give it our goal,
+which is the last substantive impute.
+Then our continuation prompt. Runs, continue.
+Then we modify how we are passing in our user imputes.
+I just add this modification here
+to capture this as the last substantive impute
+before we pass our user impute into the message list.
+And down here, we just continue to fire our plan,
+all our plan stuff
+to print out the message reminders for the plan.
+Both remind the honest to update the plan
+and fire or print out our plan reminders.
+What are in place,
+then we modify this to just run the react loop
+and get the message back.
+So instead of having our react here,
+we just run react loop,
+get our message back.
+If that message is not back,
+we still have that guard.
+For some reason,
+if the model doesn't return a message,
+we want that guard to still always be in play
+to tell you that there's something wrong at the API level.
+If not, we just want to print out our assistant message normally.
+Then our teardown is still the same.
+We exit our sandbox and we're good.
+So that's the new version of agent.py.
+Take your time to study this.
+Take your time to study this
+to see the difference between the previous one.
+The two main things that really happened
+was that we extracted our react loop
+and we are running Ralph.
+We have a Ralph function that we used to run Ralph
+and that Ralph can also run the react loop.
+But we still run our react loop normally
+as we do for our usual terms.
+Now that we have Ralph integrated into our agent.py file,
+it's now time to run it.
+First, let's get rid of our current workspace.
+We don't need anything here
+because we're going to be giving it a whole new task.
+Get rid of that and pull up the command line.
+Make sure that the Docker container is running.
+That's a prerequisite since we started doing sandboxing.
+And if all works fine, our app should be back up.
+Our harness should be back up without issues.
+So yeah, type compact to force compaction.
+Type Ralph with an instruction
+to hand execution to the Ralph loop.
+Now, to really get something Ralph-y. Yeah.
+To really get something Ralph-y,
+we need to give it a full task
+and we would directly tell it to give us a plan first
+because we want to inspect that plan.
+We want to see all the items in that plan
+before we then Ralph that task.
+So that is how we're going to execute this.
+So first I'm going to add a new prompt here to prompt,
+not here, the exercise files prompt.
+So this is going to be 0803wralph.txt. Okay.
+So let's deal with that prompt here, see the full thing. Okay. So it says,
+I want to build a Flask API for a small blog.
+Requirements are user registration and JWT authentication,
+credit points for posts.
+And the posts should have title, body,
+auto-created at credit points for comment.
+That should be nested.
+This should be nested on that posts.
+This should be nested on that posts
+with body and auto-information,
+input validation on all endpoints,
+proper error handling with structured JSON responses,
+SQL alchemy models with SQL database,
+with the SQL database,
+requirements of TXT with pinned versions
+and a Pytest suit covering the API parts for each endpoint,
+plus at least three edge cases,
+that's unauthorized access, invalid impute, missing resource,
+then include a README with setup and usage instructions.
+Then before writing any code,
+before writing any code,
+draw up a detailed plan in plan.md.
+One task per meaningful piece of work.
+So I can review it.
+Don't start executing yet.
+Yeah, because we are here for Ralph.
+We're not here for plan.md, we're here for Ralph.
+So we want you to give us a detailed plan first.
+We want you to look at that plan,
+look at that plan, review it,
+then we can then Ralph it.
+So let us give you this first.
+This first, and you can grab this prompt from here,
+or you can find your own detailed prompt to give it.
+There's also a workshop after this,
+so you can get nuts with that.
+So I'm going to type, paste this in,
+paste all the instruction in,
+and we're going to hit enter to see what it does.
+This is also a good regression test to see that,
+okay, everything that we've done before is still working
+because yeah, everything we've done before
+still needs to work.
+So yeah, we have all that done for us.
+You see update plan firing severally,
+so it's creating that plan.
+And it tells us, I've created a detailed plan in plan.md
+for building your Flask REST API for a small blog.
+Here's the breakdown, blah, blah, blah, blah.
+Please review the plan.
+Let me know when you're ready to proceed.
+And it used 4,500 plus tokens.
+Let's just look at the plan it brought up.
+Workspace, plan.md, and cool.
+Cool, we have our plan here.
+Set up Flask project.
+By the way, I don't have the markdown viewer here.
+It would have been cooler to see the markdown viewer
+and this checkbox is open,
+but I'm sure you probably have that and play around with it
+to further appreciate the beauty of what is going on.
+So yeah, it has these detailed plans.
+You see one, two, three, four, five, six, seven, eight,
+nine, 10, these are 10 steps.
+This is a set of plans that the model or the agent
+can easily just get to number four and say it's done,
+but we need to see it to the end.
+We must make sure that it gets to the end of this plan.
+So that is where Ralph comes in.
+We've seen our plan. It looks good.
+Let us Ralph it.
+So I'll say forward slash Ralph, forward slash Ralph.
+I will then say now execute, now execute.
+Again, implementing the plan.
+Do not ask for confirmation between tasks.
+Don't ask me any question.
+Just see to the end.
+So we're going to run this and I want you to visualize this.
+Just watch what is going on
+because it's going to dump a lot of stuff.
+It's going to go over and over again,
+but just watch what is going on as we hit enter.
+It's fired.
+It's doing its thing.
+You see Ralph has already fired once,
+meaning that the agent was ready to bail out at some point.
+Probably at the first task, the agent was ready to bail out,
+but you see Ralph fired.
+And we're going, we're still going, we're still going,
+we're still going.
+The plans have been updated.
+Let's see if Ralph fires again
+or the agent is just going to be, you know,
+good enough to finish the whole thing.
+Ralph has still not fired yet.
+We still just have one Ralph hook that has fired.
+I'm basically running commentary on this right now.
+So yeah, obviously we're waiting.
+Plans getting updated.
+It's committing stuff.
+You see it's offloading, offloading, okay.
+Now Ralph has, Ralph occurred again
+because the agent tried to return.
+You can see the agent tried to return.
+It says all tasks has been completed,
+but Ralph fired and he continued.
+The agent was trying to exit,
+trying to tell us that he's done.
+Ralph said, no, you're not done. He fires again.
+He's going on and on and on.
+He's adding the validation now, I believe,
+or something about, yeah, validation, yeah.
+Validation, okay.
+Ralph has fired again, a third time.
+Ralph has fired again a third time
+because the agent was trying to ditch work.
+Git stuff is still going on.
+Update plans still running.
+Seems to be, okay,
+it was implementing error handling at a point.
+Okay, so Ralph has fired again.
+Ralph has fired a fourth time.
+So he's now setting up tests.
+Ralph has fired a fifth time.
+Updating the readme.
+Creating the readme at first.
+You have the readme.
+Then still doing something on the test suite.
+So Ralph has fired a sixth time.
+We're kind of edging towards that limit.
+Let's see if we can finish this entire task
+before we hit that limit. And we're done. And we're done.
+Oh my, how many times did Ralph fire?
+I think six times.
+Ralph fired six times until the goal was met.
+So the agent has completed all tasks required
+for building a Flask REST API,
+including code endpoint, input validation,
+error handling, user registration,
+SQL alchemy models, and a PyTest suite.
+And it consumed 7,555 tokens.
+Remember, tool offloading was also going on in between.
+So you can see that in the seemingly low amount of tokens
+that we got to spend.
+Now we go into our workspace.
+Here we have our virtual environment.
+We have our tests.
+We have our app.
+We have the models, the SQL alchemy models.
+We have all our routes for comments and posts.
+We have our auth file.
+And we have our readme.
+We have our readme with a set of instructions
+and instructions for us to run it.
+And if we go into plan.md, every single item is checked.
+Every single item is checked.
+And this project has also been checked semantically
+to make sure that it is actually complete
+before Ralph exits and tells us that goal met,
+the agent has completed all tasks required
+for building the Flask REST API.
+How exciting is that?
+Now, like I said, we are now solving the hard problems.
+We are now solving the hard problems.
+And I still want you to investigate this.
+Look at the behavior of Ralph.
+Look at things that you can optimize there.
+It's your honors. Go build it.

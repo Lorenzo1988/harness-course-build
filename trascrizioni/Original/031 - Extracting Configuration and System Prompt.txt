@@ -1,0 +1,135 @@
+Before we start building our sandbox layer, there's a cleanup task that we're
+going to do in this video. So, so far as we've been building out our harness, we've
+had all this, we've had a couple of our runtime constants sprinkled around and I
+think currently we have them in three modules. For example, if I go into
+agenda.py, go into agenda.py, scroll up. Yeah, so we have things like the model, the
+step budget and even the system prompt. We have this constant within our code.
+Also, if I go into tools and let's go to bash, we have our deny list, we have our
+allow list also, which are runtime configurations, even things like our
+bash timeout earlier in code. And we have the same thing in git. I think we have
+one of them, that's git timeout. Yeah, git timeout. We have git timeout in git. Now,
+each of these landed in their own module for reasonable reasons, but
+consider together, they are all the same kind of thing. They are knobs that
+someone deploying or configuring the harness would want to adjust without
+having to edit code directly. So, in this video, we're going to be building out a
+configuration file for all this type of configuration knobs. Not every constant
+is going to go inside, not every constant needs to go inside. For example, things
+like the budget hit, I think that's here, the budget system prompt. Yeah, that one
+stays in the harness code because it's a system message, but things that the
+developer can tune based on how they want to deploy the harness can go into a
+dedicated configuration file. And even as we build out the sandbox, we are also
+going to be adding more constants. So, let us do that. We're going to be
+separating out two items. We're going to be separating out two items. First, we're going
+to have our system prompt come out. We're going to bring out our system prompt.
+Yeah, this system prompt is even getting bigger and bigger, so it's nice that it's
+now going to its own file. So, our system prompt is going to go into its own file, a
+plain text file. We're going to be creating a prompt model here and putting
+a text file to just hold our system prompt. It's just plain text, so we don't
+have to make it Python and start doing some Python passing gymnastics for that.
+It's not code, it's just content. So, we just keep it as a text file and we don't
+have to worry about coding, escaping, interpolation, and all this kind of stuff.
+So, we have that. Then, we're going to create a config.py file. That would just
+be at the root of the RNS. We'll create a config.py file and that's going to
+hold constants like our model, our step budget, our batch timeout, and the rest.
+So, we're going to be using a Python file and we're specifically picking a Python
+file because we don't want to use something like JSON or YAML, which is
+often standard, like Cloud Code uses JSON, settings.json for some of
+these things. But we want to use a text file because we don't want all the
+passing overhead, the file passing overhead of YAML, TUML, or JSON. So, we're
+just going to be sticking with the Python file and it's also standard
+practice, so it's not like we're trying to dodge walk here. So, we're going to be
+separating out our system prompt and our configurations. Now, like I said, some
+things stay. The budget.it message stays. Things like the workspace constant also
+stays. That's the one in the file system. Chain separators in the bash file
+also stays. That can stay in code. Even the agent MD template. Yeah, the
+agent MD template. That can also stay in code. But every other thing goes into the
+config file. And as we build out the RNS, we're going to be making that decision
+as we proceed. What goes into the config file and what stays inside the
+RNS code. So, that's good. Let's begin. First thing we're going to do is to
+create a prompt folder. Let's deal with our system prompt first. Create a prompt
+folder. And inside this prompt folder, I'm just going to create a system.txt
+file. So, system.txt, that is what is going to hold our system prompt. And we're
+going to be loading it from this prompt folder. Now, we don't need to add any
+init model file because it's just a text file. So, we load it. We don't import it.
+So, we have that in place. And I'm just going to go to agent.py and copy my
+entire system prompt. Copy the whole thing. Good. And paste it here. As is. Paste it
+here. So, we have that. Let me close out this file first. Okay. So, we have our
+system prompt now inside the system.txt file. So, let us hold that in place. The
+next thing we're going to do is create a config.py file inside the
+harness folder. So, create that. And I'm just going to add this code that you can
+definitely find in the exercise files or rather the GitHub repo for this lesson.
+The branch of this lesson, you can find this file at this state. So, we have a
+runtime configuration for the harness. All values are configuration knobs. Someone
+using the harness would adjust without having to change behavior code. So, if we
+scroll down, we see each of them. We have the model which you can set. You can also
+set a Kimmy model. If you have your Kimmy key set up, you know that you have to put
+the Kimmy model here because if you have your Kimmy key, it is going to set the
+Kimmy model. So, you put the Kimmy model here. But if you don't have your Kimmy key,
+you default to the OpenAI provider. And so far, we've been using the GPT-40 mini
+model. Also, we have a React loop step budget. So, currently at 25. So, now you can
+come to this file and change it if you want to. Down here, we have our bash
+timeout, our git timeout. You know, you're familiar with all these things. And we
+have an empty allow and deny list which are also constants that we're going to
+be populating based on what we want the harness to do. So, we have our file set up
+which is good. Now, we need to wire it into all these parts where we have the
+constants, where we extracted the constants from. We're going to start with
+agent.py. We're going to start with agent.py. Inside agent.py, we took out system prompt,
+model, and step budget. So, let's first deal with model and step budget. Let me
+scroll up. And the first thing I'm going to do just here, I'm going to import the
+path variable. We're going to be using that to load in the system prompt file later.
+But I just want to import it now since I'm going to be dealing with imports
+right now. So, we import the path model. Then, we come down here and import our
+config. So, harness.config. And from there, we can import model and step budget. So,
+that's good. Now, once we have those two imported, we can then go to where we
+specified model and take it out. So, I set it in two places. So, first, let me get rid of
+the Kimi one. So, this will now be set from the config file. And if we use OpenAI,
+we'll just use the one that is set also. So, we remove model. We can also remove
+step budget. We have it in place now. So, those are good. Those are good. Now, for
+the system prompt, for the system prompt first, we're going to take out the entire
+system prompt and replace it with this. Good. So, we're using the same constant
+name, but we're using the path variable to get to the prompt folder and load the
+system.txt file. So, that's basically how we're loading our system prompt. So, we've
+replaced the budget and model with these two imports, which would carry on
+automatically. And also, our system prompt has now been changed to read the file
+from our system prompt file path. So, that's a lot cleaner. Our NS code is getting
+cleaner. The next file to deal with is bash. Let's go to tools, bash.py. And here,
+first, let us get rid of bash timeout. Bash timeout, let us remove our allow
+lists. Remove them with all the comments. The comments are now in the config file.
+And also, our deny list. Deny list, okay. All this. And we'll replace all of them
+with an import from NS dot config import bash timeout, allow list, and deny list.
+Good, good. Lastly, let us go to git. Let's go to the git tool. And here, we'll take
+out git timeout, along with its comments, and replace that with a config import.
+NS config import git timeout. So, we've got git timeout, and that's all good. That's all
+good. So, we have loaded in our system prompt. We have replaced all the
+configuration constants with loading, or they are loaded equivalents from the
+config file. And now, to check, let us run our NS again to check if everything is
+working fine. See, we have not broken anything. So, simply let us say, Python
+dash NS dot agent. So, good news. Our agent comes alive. Let's ask it, what is the
+commit history in the current workspace? Just to clearly verify that
+nothing has broken. So, yeah. It tells us, here are the last two commits in the
+current workspace, and it gives us two of them. Compute summary statistics, and save
+as summary dot JSON, and also set up LOR project with PyProject TML and LOR
+model. So, that's cool. Our agent works fine. But to still verify, because we have
+to really know that we've not broken anything, first let us exit our NS. Let me
+clear this. Now, I'm going to create a new folder specifically for you. I'm going to
+call them scripts. Scripts. And the first one here will be verification scripts.
+Verification scripts dot txt. Now, these are going to be commands I'm running to
+verify some states of the NS, and I also want you to have access to them. So, I
+don't want you to be looking at a screen and typing them one by one. So, we're
+going to start. This is the NS cleanup lesson. So, let me just say, NS config
+lesson. I don't want to name the lessons, because I might add some new lessons and
+the order might change and all that. So, this is for you to verify that these
+items are being imported correctly. So, from NS, we import config, then we print
+all these items from config. That's the first verification we're going to be
+running. So, let's run that. You can run that too. And it will print out your model, the
+step budget, and the batch timeout. Yeah. Yeah. You know that your configuration is
+running fine. So, that's good. That's good. Let me find a way to mark this title. Okay.
+The next one is going to be verifying our system prompt. So, this one will verify
+config. And the next one is going to, let's pull this down a little bit, verify system
+prompt. Just to ensure that our system prompt is loading from file. Okay. So, let
+us run this. It simply just pulls the system prompt file from our NS location
+and it prints if it exists and it prints the length. So, it says true that it exists
+and it currently has this amount of characters. Yours might have a different
+count based on how copied it in and how it's counting the characters, but it
+should be in the order of thousands. So, this is 3,196. So, this is good. We are all
+clear. And now, we can proceed with our sandbox layer.

@@ -1,0 +1,213 @@
+As I mentioned in the previous section, we are building out this harness to be a coding agent,
+something like a Cloud Code or a CodeX, but it's just a Cloud Code or Open Code. That's more like
+it. And versioning isn't some developer convenience that the agent might use. It's an harness
+primitive. It's an harness primitive because with versioning, you can have recoverability.
+You can have recoverability. The agent, through versioning, has the ability to undo mistakes.
+If you make a mistake, it can roll back to a previous commit and fix the mistake. And this
+fundamentally changes what the agent can try. You can go on experimental branches to go and do
+risky stuff. You can try out different strategies on different branches and still be able to
+revert back to a stable state. If you only have file system tools that can read, write, and all
+that, it can't undo writes. Yeah, they can't undo writes. The file systems that we have can't undo
+writes. So every mistake is going to be permanent and every experiment is going to be risky. And if
+we leave it that way, we're going to end up with a cautious agent. Yeah, a cautious agent. And a
+cautious agent is a slow agent that produces conservative work. We don't want that. We want
+an agent that, with Git, can simply commit a stable state before doing anything risky,
+then branch to try alternatives, and simply roll back when it gets things wrong. Versioning simply
+expands the space of things that we can attempt. And that's why we need to have Git as a primitive,
+not as a prompt suggestion. It needs to be a primitive of the harness. Now, before we move
+along, I would like you to add this to your Gitignore, add workspace to your Gitignore,
+because during this versioning lesson, we are also going to be creating a .git file inside
+this workspace. And it's going to clash with the one I'm currently using to track the commits that
+I've been making so far so that you can jump around these lessons. So it's going to clash
+with that. So you want to add this to your Gitignore. And with that, we can simply have
+another Git presence within this workspace without clashing with the parent one.
+So that's that. Now, what are the Git capabilities we're going to be adding? I've added one of my
+funny notes in here. Don't mind the formatting. Now, we're going to be having our Git layer,
+or our Git model, sub-model, if you want to call it that. We're going to have it do three
+major things. Three major things we want it to do. First is commit. We want to be able to commit,
+which is that we want it to be able to save the current state as a discrete checkpoint.
+We want it to be able to do that. Which tools we need to do that? We need git status to know
+what has changed, what has remained the same, git diff to know the differences, and git commit
+to actually commit to a branch. Then we also want it to rollback. We want it to be able to rollback.
+That is for it to return to a prior committed state. For this, we're going to be needing git log
+to see our changes tree and git checkout to check out branches. Then we have branching. We want to
+have branching capabilities, which is its ability to try something experimental on another branch
+without affecting the main branch. So for that, we need git branch and git checkout. All this
+together, all this list just comprises six tools in total. Let's also discuss the tools that we're
+not going to be adding. We're not going to be adding any sort of remote tools like git push,
+git pull, git fetch. Not for now, at least. We're also not going to be adding git merge,
+because that is not easy to handle through a tool interface. You kind of need two-way
+communication with the user to kind of resolve that. So we're not going to be adding all that
+complexity. Also, git stash and git rebase are stuff that also involves human interaction. So
+let's just leave those for now. We can add it later when a real need appears.
+So that is good. How do we hope to get into this harness? How do we hope to get it in?
+Now, we can use a Python library like git Python. But we're not going to be using that for three
+reasons. We're going to be using git binary. We're not going to be using the git Python library.
+And that's first because the git binary kind of matches what a developer is going to use in
+the command line or your git status. For example, if I run git status, yeah, let's say I run git log
+dash dash one line. This is basically how a, oh sorry, I wrote git log. Git log,
+no wonder it was looking funny. So this is basically how a developer is going to interact
+with git. I want the harness to behave in the same way. So that's one thing. Number two,
+we don't need to add any dependencies. We don't need to install Python and all that. You see,
+we've kept things at two simple dependencies so far. And the lighter our harness is, the better.
+So we basically just use the git binary. Also, our model is always happy to pass raw git output.
+It's happy to pass more git output. And I'm very sure I can bet our model has more information
+about the git binary than git Python as a Python library. So we don't need type Python objects and
+stuff like that. The model passes all those crazy strings just fine. Also, just as we have scoped
+our file operations here, we're also going to be scoping our git operations here. They're also
+going to be scoped to this workspace. And one thing we also do is that we're going to be auto
+initializing our workspace as a git repository. We're going to be auto initializing it as a git
+repository. The same way the previous lesson auto creates the workspace, we're going to also
+auto initialize it as a git repository. Basically, for the same reasons, we want it as a
+hard constraint. We don't want to have to remind the model to do it. We don't want to tell the
+model in prompt, we want it to be done automatically, because the model can forget. Yeah,
+the model can forget. So we are happy to let that to do that by ourselves. So with all that details
+in place, let's get cracking. Let me just close out of this for now. And we'll be creating a new
+submodule inside the tools module. We're going to be naming that git.py. Simple and clean.
+So we have that in place. And inside here, I'm going to grab the code for this submodule.
+And we paste it in here. It's good. That's what we have here.
+So we have all the documentation, git tools, wrap, git, commit, div, log,
+checkout branch operations as NS tools, blah, blah, blah, blah, blah, blah, blah, blah, blah,
+can read all that at your own time. So we import subprocess because that's what's going to allow
+us to call the git binary. Then we import workspace from our file system submodule.
+And we import the tool decorator from our registry because we're going to be having our git tools
+here. Next, we set a timeout. We set a timeout for git operations. Git operations are quite fast.
+So 10 seconds should be long enough. Anything that is running more than 10 seconds is probably
+problematic. So we always want to just kill that. We don't want to freeze the agent in an
+undetermined state. So yeah, we set a git timeout of 10 seconds should be good enough. As you can
+see, we're not adding any remote operations that might take longer than this. So 10 seconds is
+quite fine. Then we have run git, which is basically an internal function that is going to
+be used by our git tools, our tools that are going to be exposed to the model are going to be using
+run git, it kind of does the same thing. Okay, I don't not the same thing that run that resolve
+path does. But it also makes sure that we are scoping everything to workspace. It also makes
+sure that we're scoping everything to workspace. So for any command that we pass in any arguments
+that we're passing, because we're going to be using the least argument format for this.
+Yeah, we're going to be using the least argument formats to run this.
+So for any arguments we're passing, we just call the git binary, our pass the arguments,
+let's say git status, git commit, and all that and everything that comes after it.
+We're scoping this to our workspace, want to capture the output show because we want to return
+it back to our model, text true git timeout to set the timeout and we don't want to raise any
+non zero exit errors, we just want the model to have the output for us and proceed with that.
+Step two, we'll get the result with trip it, we work with standard out first,
+standard error is kind of rare, based on the type of results we'll be getting. So
+most of our results will be coming from standard out. So we do that first,
+and we don't get anything from standard out, then we can get the output from standard error.
+Then we check if the result code is not zero, because if it's zero, then we're successful.
+But if it's not zero, then we want to return this back to our model, we want to say that our git
+exited with this return code, and give us these outputs. If not, we just send the output,
+send out the output, or we just send out no output. It's good. Now, this is about where we
+auto initialize our workspace as a git repository. So the first thing we check is if we already have
+it initialized. If not, then we run the init command with run git. And once that is done,
+we then set our default username, email, username is just agent, our email is agent at NS dot local.
+Then also, we just set the main branch to be the ad. Yeah, don't want to be confusing it in between
+master and all that. So that is initialization is also a side effect of this model. So we're
+also going to add a comment to make sure that side effects are not throwing up warnings and
+stuff like that. Now we get to our two definitions itself. We have brought in these two decorator
+from our registry model. So we have git status, which simply runs git status and keeps it short.
+We have git diff. If it contains a path, then we want to make sure that a path is also part
+of what we're specifying before we pass in the argument, which is diff, basically.
+Um, then git log, we want to show just 10 commits. So we run it with this max count
+limits, which is 10. And that's the last 10, the last 10 commits, and we want to run one line
+because we don't need all that details. So git commit also, we stage the results,
+stage the results, then we commit with a message, we really don't need the output of that. But
+we want to get the output of the commits message. Then we have git checkout, you get a ref,
+we check out the ref, whether it's a name or reference, just check it out. Then branching,
+forget branch. If we don't have a name, then we just want to list our branches.
+But we have a name that want to create a branch with our name. So basically, this is a draw
+proposal function, you can either be naming all your branches, or you're creating a branch with
+a specified name. So those are our git tools, I believe. Yeah, that's everything. And we can
+just get out of here after saving it. Now that we have this git tool in place, let us make sure
+that we're importing it here just as we've done others. So just below file system, going to bring
+that in. That's good. We're also adding this so that we can silence any warnings, which is good.
+Then, let us bring this into our agent, let us get it into our agent. I think I can close this now.
+Let's just leave it. Let's get into our agent, git ignore can go. And what are we going to do here?
+What are we going to do here? So the first thing we're going to be doing here is to update our
+system prompt. So let me first update that inside this text, this piece of text. And basically,
+what we're going to be doing is bringing a git section. Just after this file system
+speech, we add a git section, add a git section. So it says you have six
+git tools, git status, git div, git log, git commit, git checkout, and git branch for versioning
+your work. Workspace is already initialized as a git repo. So use git to commit frequently,
+small focus commit are easier to rollback. Commit before doing anything risky,
+larger writes, deleting files, reconstructing this properly, constructing a commit before
+the risky step gives you a recovery point. Write meaningful commit messages, describe what and why
+in the present tense, e.g. add user authentication module, branch experiments when trying to
+when trying an alternative approach, or create a branch first, so the main line of work stays
+intact. So we have this git section, I'm just going to copy it. And then we can go into
+agent.py, to our system prompt, and then update it here.
+That's good. Make sure you're saving the file so that we can have the updated version of the
+file when you run it. So that's good. We've added our soft constraints, even though we already put
+a hard constraint in place. Now before we go ahead, one thing you have to understand right
+now is that our loop can undo multi tone conversations. However, it cannot undo multi
+tone two calls. It cannot undo multi tone two calls. Now don't get confused with handling
+multiple tools at once. We already did that in the for loop. So in a single tool call result,
+it can undo multiple tool suggestions at once. We already took care of that in this for loop.
+Where's our for loop? It's down here. So this for loop already takes care of that.
+But we can't go back and forth with the model with two calls. We only did one tone of that.
+And the model is simply just going to grab the response and send it back to us. If we try to do
+a multi tone tool, two call, it's only going to do one of it. Let's say we say, write this file
+then update it. That's two calls. That's two calls. Or we say initialize this as a git repository,
+commit, then update this file, or update this file, then commit. That's multiple two calls.
+And it's not going to do that for us. That for loop is not going to run it because it needs to
+go back and forth. It needs to go back and forth with each tool operation. It needs to go back and
+forth with each tool operation, back and forth with the model, calling itself over and over again
+before it finishes all those tasks. And that is where the react pattern comes in later on.
+That's where the react pattern comes in. But for now, we're just going to be doing
+some tightening around the way we present our output. So even if we get a response back that
+doesn't naturally flow with the conversation, we can always switch it to something or return
+something default, return a default that is manageable for now. So what I will do is that
+at this system text point where it gets message content, I'm going to add this alternative there.
+So if you get back a non result, which is what will be returned if a tool call is done,
+and it needs to call another tool, but it has already exhausted that one step
+tool budget, it will just return none. It will return none. So if we get none,
+we just simply return no text response used tools only. We're just going to return that.
+So we'll put that in place just to block that side for now. But when we get to the chapter where
+we implement the react loop, even if you have to call 10 tools, multi ton, this is going to
+work perfectly. It's also exposing a limitation of the design we currently have. Now, we only have
+two call implementation, we don't have the react loop. The loop is not constructed to do that
+thought action and observation process yet. We have not done that. So we're tightening the response
+just to give us something reasonable within our conversation flow. So we do that. And now we can
+run the agent. Now we can run the agent to just keep things clean. You can delete your workspace.
+So let's say we want to start things are fresh. So let's say delete this workspace.
+So we'll start everything afresh. So I'll pull up the command line. Let's run this agent.
+Okay, I see I have all my git
+stuff that I was doing after the lesson ended. So it's a Python dash
+NS dot agent. So we're back in session. And we already have our workspace created,
+where our works is created. We can see the gates just from here, we can see it from here.
+But let's do this. Let us open another terminal. Let's cd into workspace.
+Okay, it's trying to Yeah, let me clear this. And let's start again. I wish I works with okay,
+we're inside workspace now. Now let's list every file including eating ones. Good. You can see
+we now have gates. We now have gates inside our workspace, which is just pretty cool.
+So that confirms that it has been initialized as a git repository.
+So that's good. Now let us interact with our agent. Let's say create hello.py with
+print hello world and commit it. So create a little py with print hello world and commit it.
+Let's see what it does. So it tells us created hello.py with a print statement and committed
+the change. That is cool. That is cool. We probably let's let's open that terminal again,
+that workspace terminal.
+git status here. I'm just going to I'm just going to ask the agent myself.
+Because this might be clashing with the upper one. So let us ask the model.
+This is the model. Or before that, let's say now change it to print hola, mundo,
+Spanish, and commit again. So it says updated hello.py to print hola mundo and committed a
+change. Let's see if that actually worked. Yeah, so it now says hola mundo. And it told us it has
+committed it. Let us now verify the commit. Let's verify coming as a show me the log.
+Since you said you have been committing so far, show me what the log looks like.
+It's calling our tools. And as you can see, it says here is a commit log. So the first one,
+which is the last one here, it says create create hello py with hello world print statement.
+And the second commit, what it did was that it updated hello py to print hola mundo.
+That's cool. We're getting our git operation. Now let's say rollback. Let's test rollback.
+rollback to the first commit. It is rolled back to the first commit, you are now in a
+detached state at a commit that created hello py. Okay, that's fine. Let's now say what branches
+do we have says we're on the main branch. By the way, we check hello.py. Now you see
+it has reverted back to hello world, which is the rollback that happened. So that's cool.
+Let's now say let's, let's do branching. Let's do branches and make
+a branch called experiment and switch to it. Make a branch called experiment and switch to it. So it
+tells us created the experiment branch and switch to it. Okay, cool. That's good. What branches
+do we now have? What branches do we now have? Experiment and main and even shows us that we
+are on the experiment branch, which is which is awesome. We simply awesome. So yeah, as you can
+see, we have git running, we have git flowing. And it's just amazing. And just as we have gated
+our file operations, if I try to say something like run git status on, let's say the etc folder,
+you will see that it will also deny us you see the git status command showed no output
+indicating there are no changes to do. So basically, it's telling us that no output came.
+So it couldn't do anything. Let's run it again. Sometimes it will just tell us that Yeah,
+I can do that. And other times it will just simply keep telling us that we don't have any output.
+But at the end of the day, nothing is going on. You see nothing is going on in that directory,
+because it is not allowed to go there.

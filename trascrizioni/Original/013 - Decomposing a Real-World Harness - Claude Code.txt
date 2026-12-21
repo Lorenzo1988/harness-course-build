@@ -1,0 +1,119 @@
+So, throughout previous lessons, we've been looking at a real harness like Cloud Code,
+a real harness out there in the real world and comparing or rather looking at how our
+components exist in these harnesses.
+We looked at Cloud Code, we looked at Cursor, we looked at Codex too, we also looked at Codex.
+But now, this video is for you to see everything all at once within a single popular harness.
+I've chosen Cloud Code because it's the most popular.
+Cloud Code, Cursor, I don't know, I don't have the numbers, but I believe currently
+Cloud Code is more popular than Cursor.
+So we're going with Cloud Code.
+So we're going to be looking at each of the components that we've looked at and how Cloud
+Code implements these components.
+Just to kind of decompose a real world agent into the components that we just discussed.
+So first is a loop.
+First is a loop.
+By the way, if you like this diagram, yeah, I do too.
+Gemini did this.
+This was from NanoBanana.
+I was trying to draw out this, then I just remember that NanoBanana is quite good at
+creating diagrams like this.
+I just basically took my notes and dumped it into NanoBanana and NanoBanana took my
+notes and gave me this diagram.
+I had to do a little bit of tweaks, but yeah, I still got something good and that's why
+you see this AI symbol here.
+Anyway, yeah, just giving you a background just in case you want to create these type of diagrams.
+So first we have the loop.
+We have the loop and like we know, the loop is the agent's outer orchestrator, is the
+agent's main orchestrator.
+Mostly uses the React pattern.
+That's the most popular pattern.
+That's also the pattern we're going to start with in this Harness build, in this course
+and we'll continue to improve on it.
+And what this does is that it keeps calling the model.
+It keeps calling the model until the task is done, until there is, there's always a condition.
+There's always a condition that needs to be met.
+So we have to check.
+So you see, it keeps calling until the task is done.
+So there has to be a criteria, a completion criteria that will continue to check after every turn.
+If it is met, the result is going to be returned.
+If it has not been met, then we keep calling this React thought, action and observation process.
+So that's what the loop does.
+It calls the model, decides action, execute tools and inspects the tool, checks whether
+the result is gotten or a step budget has been hit, because that's one thing that you
+also want to make sure that you have, a step budget.
+You don't want this loop to continue forever.
+So for every task, you want to give it a step budget like 15, 15 or 20 or whatever you feel
+is reasonable for the subtasks to be completed and for you to get something reasonable.
+And if it doesn't complete it in those number of turns, it will just package what it has
+and return it as the result so that that can be passed to the next execution, which is fine.
+That one will just take off from where the previous one stopped.
+So that's the loop.
+Next, we have tools. We have tools.
+Cloud Code has simple tools.
+That is very simple tool surface, as we've discussed, tools like read, bash, glob, grep,
+a simple task management tool for writing out your plans when you give it a task.
+It also has an MCP connector and Cloud's main ideology is to have simple tools that are
+composable so that you can get so many customizable tasks done using simple tools.
+It's easy to compose simple tools and to have all these bespoke tools and you have to keep
+creating a bespoke tool for every single task that you want to perform.
+So these are Cloud's basic tools and it also adds more of these base tools that are easy to compose.
+That is basically how Cloud operates.
+I can always add your own skills more on that later.
+So these tools are basically sharpened for specific tasks and like I said, easy to compose.
+Then we have the context.
+We have the context and Cloud implements these with different strategies.
+There's a system prompts that we are familiar with.
+We also have the conversation history.
+We have the two results, which are important.
+Then we have this thing called agents.md, agents.md, which is one of the simplest ways
+that Harnesses implements long-term memory is basically a file.
+So it's not like you have like a vector store and rack processes and all that.
+No, it's just a simple file where instructions for the task is going to be defined and also
+this file gets updated with new information that needs to be persisted as the task runs.
+Now Cloud on its own actually implements this as Cloud.md.
+That is the agents.md version that Cloud uses, but you can still use agents.md in Cloud.
+You can then use your Cloud.md to refer to agents.md because agents.md is actually the
+main standard and we're going to be building out a system for that in our Harnesses 2.
+Agents.md is the main standard used by OpenCode, used by Codex and different other Harnesses out there.
+But you know, Cloud has to be stubborn.
+So they went with Cloud.md, but you can always refer to agents.md within your Cloud.md so
+that you can continue to use agents.md, which is the standard.
+Then you also have art files, you can also pull files in with your art references.
+And yeah, this is how Context is assembled in Cloud Code.
+Then we have our environment, yeah, the Cloud Code environment, which is basically your
+local machine, basically your local machine, your file system, Cloud has all the tools
+for reading and writing to your file system.
+You can also run shell, you can also run your shell as a bash tool to run your shell.
+We've talked about the MCP connector, which also comes from tools.
+As we have looked at earlier, the environment is just a playground for tools.
+Yeah, the environment is basically just a playground for tools, and you can make that
+environment remote, you can make it scoped, and you can also make it your entire system,
+which is not advisable, but sometimes you just got to do what you got to do.
+You also make sure that you are getting destructive operations, which is something that Cloud
+also does to make sure that your actual system is protected from any kind of shenanigans
+that your model might decide to do.
+Then we have memory.
+Then we have memory, short term and long term.
+Like I said, agents.md is one of the clean ways to implement simple, long term memory,
+put your instructions, put instructions that need to persist, context about the project
+you're working on and stuff like that.
+You put that in your .cloud directory, the .cloud directory in Cloud where you can dump
+information like that.
+You can have different layers of agents.md, we're going to be looking at that later.
+You can have different layers of agents.md, you can scope them to your repo, or you can
+have them at user level.
+You can even have them like at a system location on your system so that every single project
+that you're running can actually inherit from those instructions.
+I think I saw that with OpenCode, but we're looking at CloudCode here, so I believe it
+does something similar.
+You can have like system wide instructions for every CloudCode instance that you spin up.
+Then we have the observability and log system.
+CloudCode will show you every tool call in the UI so that you can know what is going on.
+CloudCode tries to collect its own information because it needs to debug when you ask it
+why something failed, but basically the one you see in the UI is basically the tool calls
+that it is making.
+Every read operation, every edit operation, every bash operation is shown to you as it happens.
+So basically this is CloudCode and this is how it implements every single component that
+we've looked at.
+I don't believe at this point you're getting kind of theory fatigued.
+So in the next section, we're going to start building out our honors.

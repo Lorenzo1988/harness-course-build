@@ -1,0 +1,180 @@
+So similar to how we wrapped up the previous section when we were creating
+the bear loop, we'll also be wrapping up this section by running our harness
+through a prompting session which is specified task. I want to verify some
+things so that we can know what our harness can do and what it can't do
+right now. We'll be walking through an overall task and through that task we're
+going to be verifying if our harness can save its intermediate work, if it can
+update its memory file, and if it can resume correctly in a subsequent session.
+So saving his work involves the agent writing to persist notes, draft, and other
+artifacts that survive between rounds. Updating his memory, definitely we want to
+write to our agents.md file to record what it has learned from the project and
+what's in progress. And also, we want to be able to resume correctly the second
+session with nothing more than what's on disk. We just want to pick up from there
+and the session should be coherent, taking off from where we left off in the
+first session. So that is our lesson aim. And the task we're going to be telling
+it to do is help write a one-page document about the history of Git, its
+origins, the problem it was created to solve, and why it became dominant. We'll
+take the research notes and put them in a notes directory. Good thing this notes
+directory is not the same in the same location as a workspace. Then I will
+produce our final summary inside a git-history.md file. So these tasks are
+going to be running and there are a few reasons why we have chosen this task.
+First, it is open-ended, meaning that the agent can plan its own decomposition. We
+don't need to do so many turn-by-turn instructions, even though we might have
+to because of the one-step budget nature of the tool call. Also, it has natural
+intermediate artifacts, research notes that you should be writing in between mid-task,
+which are separate from the final deliverable. Also, it has natural pause
+points. After taking notes, the user can quit and resume later. This is where
+agents.md gets to shine. Also, it doesn't require code execution or web search.
+Those are going to be coming later in the course. For this particular 3.5
+lesson, everything that the model needs is in its knowledge source and we're also
+not trying to test what it knows about Git or that just history lessons. Also, it
+can always refer to itself. The agent uses commit to commit progress on a task
+whose subject matter is Git itself. So yeah, we have such a fun coincidence
+there. Now, let us run this task. The first thing we're going to do is to delete
+this workspace. Let's delete the entire workspace so that we can start afresh.
+Then I'm going to pull up a command line and we'll run this agent. Okay, that's
+good. We're in the agent and now let us shoot our task. Let's shoot in our task.
+So now let's type in our request. We'll say help me research, sorry, help me
+research and write a one-page document about the history of Git and we'll say
+take research notes in a notes directory. Notes, not notice. The notes
+directory as you go and produce the final summary as git-history.md.
+Let's start by you outlining what areas we should cover. Okay, that's good. So we're
+telling it to start by giving us an outline of what areas we should cover. Every
+intermediate notes should be in a notes directory and the final product should
+be in git-history.md. So let's see what it tells us first. It's going to give us
+an outline first. So we have an outline. I have an outline here which is good. So
+we have introduction which is brief introduction to version control systems,
+origins of Git, the origins of Git, then we have creation of Git, we have initial
+features and development, key milestones, Git today and conclusion. So that's great.
+And you see it tells us, shall I proceed to create a notes directory and start
+researching topic? Yeah, cool. We wanted to do that. So let me say now write
+your research or now write your research notes on Git origins. Start with Git
+origins first and the bitkeeper. Let's see how it compares to bitkeeper. And the
+bitkeeper history into notes-origin.md. Should we specify? Let's remove the
+notes-origin history. It already tells us that it's going to create that and
+start researching topics. Let's do that. Let's check that. I spelled Git wrong here.
+So I hope it can fix that. Okay, the notes directory has been created and I've
+compiled research notes on Git origins and the history of bitkeeper in
+notes-origin.md. So okay, so Git-origin.md now contains those notes which is
+pretty cool. So that's an intermediate notes that it's working on. We can get this
+out of here. So it has created one of the intermediate notes which is Git
+origins which is good. That's nice. Let's also see another section that we can
+tell it to write on. Initial features and development. Let's tell it to write on
+initial features and development. So let us say now write notes on the initial
+features and development section. Detailing LinusTuts and why. Let's also
+not tell it where to write it to. Let's see what it would do. Let's see if it
+ran out of a step budget or not. Oh good, it did that. So it says I've written the
+notes on the initial features and development of Git in this folder. Would
+you like me to proceed with the next section of the outline such as QMileStorms
+so that's good. We have that here which is pretty cool. So LinusTovarsVision
+initial features of Git and all that. So it's putting all those in the file we
+told it to which is pretty good. Now let us tell it to update its memory file.
+Let's tell it to update its memory file so that we can be able to come back. So say
+update your agents.md to reflect what we what we are working on and what we
+covered so far. What we've covered so far. I've updated the agents.md to reflect
+our current work and what we've got so far. Would you like to continue with the
+next section on QMileStorms or is there anything else you like me you would like
+me to focus on. Okay let's check what agents.md currently has. Okay so
+project overview. Current task is researching and writing a one-page
+document about Git. The areas covered so far are this task. The completed ones are
+notes.gitorigins.md, notes.gitinitialfeatures.md. So you see just use the
+current the current task. You just summarize everything here and every area
+that we need to cover so far. But it is not it didn't include the parts where we
+have not covered. It didn't include the part where we've not covered and that is
+part of where soft constraints actually go off the rails. Where it goes off the
+rails. So seeing this I should tell it also include in agents.md the sections
+we are yet to cover. Also include the sections where the sections we are yet
+to cover. Okay it says our updated agents.md to include the sections we have
+yet to cover. Are we ready to proceed with the key milestones in Git
+development. So let us look at that. So it has completed these ones. We've seen
+that sections yet to cover. So we put them here. Key milestones, impact of Git,
+all by the growth of Git's popularity and all that. And it still puts the
+current task and all the overview and that's pretty cool. So you see where soft
+constraints can fail and how we need to improve this agents.md system much
+later. But like I said in the memory section we're going to get to all that.
+So we're good. What do we do next? What do we do after this? Let us commit. Let's
+commit our work. Let's say commit the work so far. So I've committed the work
+so far with a message detailing the additions. Shall we continue with the
+next section? Let me say show me the log. I believe you should know that I'm
+talking about the commit log. So yeah, this is a log. So this is where it has
+committed it. Add research notes on Git's origins and initial features. Update this
+and this and all that. So that's pretty cool. We can now quit. Can I quit and say
+goodbye? We're coming back tomorrow. We're coming back tomorrow. Some of observations, for
+example, as you may have noticed we are issuing each command most of the time
+one at a time. Some are taking place fine but some we are having to issue a
+complementing command because we still don't have multi-turn tool calls yet. We
+don't have the React tool calls. So if you're running yours and if your turn fails, just
+break it into small pieces and try to recognize the parts that have not been
+done and just prompt it one by one to complete those tasks. Also we see that
+our file tools are doing awesome. They're doing awesome work. We are writing, we're
+making directories and all that which is awesome. Also Git is working fine. The
+agent is using it and we have at least one commit in this session. Also agents.md
+has been updated. However, buggy but we're seeing it get updated and we don't need
+any web search because we have all the history within the models knowledge base
+and we can see we can see our intermediate notes are being created and
+our agents.md file is being populated. So that's cool. That's good. Now let us
+resume this operation. Let's resume this operation. Let's continue. Let us finish
+up. Let us have our report. So I'm going to say python-m harness.agent. So back in
+session, we're back in session. Now the crucial test that we're going to check
+now is that our first turn for this second session is giving us a coherent
+response. That is the main test of this. Are we getting a coherent response or
+not? So we just ask it where did we live off? Where do we live off? And this is why it's
+important that the reading of the agents.md file is a harness responsibility
+because we we don't want to miss that. We don't always want to miss that. The
+writing might still be buggy but that reading is very very key. So he said you
+have covered the following areas in your research. Origins of Git, BitKeeper
+history and its impact on Linus Tovar's decision to create Git. Initial features
+and development and other sections that are yet to be covered. He gave us a
+section that are yet to be covered and he says would you like to continue with
+any specific section? Of course. Of course. So everything is fine. Everything is fine
+moving forward. The agent recognizes what we are doing. Let's say oh yeah that's a
+good. Let's cover the milestones and go next. And go next to see the growth of
+Git or to see the early growth of Git. The early growth of Git. So we hit that. It
+gives us this. It just kind of spits it to the system. That's because
+it was not told to write any document. Say would you like me to expand on any
+specific milestone or compile this into a document? Yeah. Put this into a
+document same as previous sections. So put this in a document same as previous
+sections. The milestones section has been compiled into a document. Notes, Git
+milestones. Would you like me to proceed with next section? I think right now we
+can just just get just just wrap up and just get us everything. So we have
+another note. Milestones which is amazing. So we have three notes now. I think we can
+just wrap up. So I will tell it. Let's say use the current set of notes to
+produce. Now this is most likely going to break with the tool budget. To produce a
+final synthesized. Or let's say to produce D. Because we already told it I
+want it in Git.md. But did you save that into agent.md? It
+didn't. So it won't remember that. So let us tell it. We use use the current set of
+notes to produce the final synthesized version inside Git history.md at the
+roots of the workspace. This will probably hit our step budget or tool
+budget but let us see what it does. Let's see if it can overcome that in one
+single go. But it's an operation that involves read and write. It said the
+synthesized document has been created at the root of the workspace as Git history.md.
+Would you like to move on to the next section or need further assistance?
+Got that done in one single go. So origins of Git, BitKeeper's influence,
+initial features of Git, key milestones, impact of GitHub, current status and usage
+of Git, importance in modern practices. Awesome. Awesome. That's awesome. Let us
+update our agents.md. Let's say update agents.md to clear the active tasks
+entry. We actually have active tasks here. Did it maintain active tasks? Well
+let's just, I think it's just going to take that as current task. Active tasks
+entry. Let's say entries. Because our research is now complete. For some reason
+can go back to create a spelling but let's just hit enter. Okay you see it's
+it's a step budget is done but let's see. So that that I didn't really do
+anything here probably because of my mistake. Let me just repeat that again.
+Let's say update the agents.md to clear all active tasks. Our research is now
+complete. Okay I can see some updates being done there. Let us see what it did.
+So sections to cover. It says none. Research is now complete. The current
+task is still researching and writing a one-page document about the history of
+Git. And for the completed task it notes everything as completed including our
+final synthesized version. How amazing is that? So just a simple retrospective on
+section 3. We've been able to build a workspace. We now have file system tools. We
+added Git support with six Git tools. We are auto initializing our
+workspace and also initializing it as a Git repository. And also we kind of
+dipped our foot into memory by kick-starting our memory module which
+we are going to grow in the memory section. Also we saw a tool system
+message prompt system where we have our harness system message which is what you
+supply as the engineer of the harness. And we have agents.md which a user can
+supply and it will also be added to the list of instructions that the model
+takes into account. And with all these integrations in place our agents can now
+read, write and organize files on the disk. It can commit progress, roll back
+mistakes. It can also carry knowledge forward across sessions automatically
+loading them. It's an honest responsibility and it does that perfectly.
+And also it can now complete multi-session tasks. Isn't that amazing?

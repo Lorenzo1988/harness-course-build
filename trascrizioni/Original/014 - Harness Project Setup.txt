@@ -1,0 +1,210 @@
+So, all great software projects start with a folder and in this video, in this section
+basically, we're going to start building out our harness and for that I've created this
+folder called agent harness where we're going to be setting up our project.
+So if you're following along, make sure that you create your own folder where you're going
+to be building out this agent harness.
+Now one thing I would like to mention before we go ahead, for this project, we're not going
+to be wasting our time typing out boilerplate code, no, we're not going to be typing out
+long functions and we're not going to be doing all that.
+We're going to focus on building out the harness brick by brick and for that, if we have a
+boilerplate code, I'm going to bring it in, I'm going to walk through it.
+So you're actually going to see what every single piece of code is doing and I'm going
+to try my best to make sure that things are not complicated.
+These are going to be simple pieces of code that you're going to be able to understand.
+When we're wiring things into our harness, writing some core logic, yeah, we can write
+some of it by hand but the main focus of this project is to see how we can build a harness
+from scratch, step by step and not for you to watch me type in every single piece of keystroke.
+So that's one thing.
+Number two, I'm going to keep the repo very well organized and broken down so every single
+lesson where we change code is going to be in his own branch.
+So you can time travel as much as you want through the repo, you can go back to section
+three, lesson two, you can jump ahead to section five, lesson one, everything is going to be
+at the snapshot of where we left things off at each lesson.
+So you can move around by copying any piece of code, you can grab that code from the repo,
+you can paste it in and follow along easily.
+The main concentration is to see how a harness is built.
+So yeah, that's for the project in general, that's for the project in general.
+Now let's talk about what we're going to be building in this chapter.
+This section is going to focus on the loop, it's going to focus on the bear loop.
+I said bear because this is going to be a simplified version of the loop.
+The loop is something we're going to keep improving throughout the course of this harness construction.
+If we are in a section on context, we're still going to be improving the loop.
+If we are in a section on memory, we're still going to be improving the loop.
+If we are in a section on observability, we're most likely are still going to be touching the loop.
+So this is going to serve as the foundation for the loop.
+We're not even going to be building the react pattern in this section, that is going to
+be for an upcoming section.
+The loop we're going to build in this section will simply take a user message, call the
+model and print the model's output, then it will return, it will return, it will return
+and carry the whole conversation history forward.
+So to be a stateful loop, it's going to be a stateful loop, we're going to have stateful
+conversations with the model, we're going to see how we're updating the conversation
+history, just the simple bear loop.
+Like I said, you're going to see every single piece of this harness clearly, and we're going
+to be making the decisions together as we go along this course.
+The loop we're going to be building in this section, we're not going to have any tools,
+no file access, no long-term memory, no streaming, no.
+We just want to see how the bear loop operates, and how it carries on the conversation history.
+At the end of the section, we're going to be observing our loop for all the things it
+doesn't have, so that we can know the next set of features we need to build in.
+Let's begin, I promised you a little theory going forward, so let us, let us begin immediately.
+And the first thing we're going to do is to set up our virtual environment inside this project.
+I'm just going to use Visual Studio tools to set that up, you can always use the command line.
+Yeah, I want VMV, yeah.
+Now I can skip package installation, I don't even have that right now.
+So our virtual environment is being created, and boom, bada boom, we have it here.
+So that's the first step.
+That's the very first step.
+The next thing we're going to do is bring in our requirements file for the packages
+that we require.
+So requirements.txt.
+And for now, we're only going to need two things, two basic things.
+First is going to be our SDK, we're going to be using OpenAI.
+So we're going to be bringing in the OpenAI SDK.
+Later on, I'm going to show you how you can use a different SDK.
+But for now, we're going to be using the OpenAI SDK.
+So we need OpenAI in here, let's say, just locking version 1.50.0.
+So we have OpenAI.
+And we also need python.env.
+There's also locking a version for that, let's say 1.0.0.
+And that's all, that's all, those are the two packages we're going to be needing at
+the beginning of this NSBuild.
+So yeah, OpenAI, the OpenAI SDK, the OpenAI Python SDK, we're using Python.
+So we are going to be installing the OpenAI Python SDK, and python.env for managing our
+sensitive credentials.
+So we have these in place.
+Let us install them.
+I'm going to pull up my command line.
+You have to make sure that you're in the virtual environment you see is activating currently and it's done.
+So let me just clear out all that jargon.
+And then put this to the side, we can have some space here.
+We can then say pip install –r to give you the requirements file and say requirements.txt.
+Make sure you're in a virtual environment, make sure it is activated before you install
+your dependencies.
+This is a very important step that you might miss if you're a Python newbie.
+So that should be installed in a few seconds and it's done.
+I didn't even have to pause the video for that.
+So we have our two packages in place, which is good.
+The next thing we're going to do, let's open this back.
+I'm going to create a .env.example file, .env.example file.
+I'm creating .env.example because I want to be able to push this to the project repo
+for this NS project.
+But basically, we're just going to be copying this to create our actual environment file.
+But first, let us get what is going to be here.
+This is going to have our OpenAI API key, and this is just a little comment here for
+you to know what is going on.
+Copy this file to .env and fill in your API key.
+So one other thing that is going to happen with this project is that it's going to be comment heavy.
+It's going to be comment heavy because I want you to be able to pick it up as a standard
+base NS project and be able to follow it up, be able to learn from it, and be able to understand
+why every single decision was made.
+So you're going to have seen a bunch of comments in this project, but you can strip them out
+in your own actual project if you want to.
+So open the API key, it's good.
+Let us, as instructed, let us copy that into an actual .env file.
+So use the cp command, say .env.example.
+I want to copy this into .env.
+Okay, so we have that again.
+We have this .env file, basically a replica of .env.example.
+So we can always push this to our repo.
+And while we're at that, let us add the gitignore.
+The main function for this right now is to ignore this .env file and leave this to be
+added to our repo commit.
+So I'm going to grab a standard one, which we're going to use almost throughout this course.
+Just, you see, it's ignoring .env, then some other Python artifacts like that, our environments,
+and some VS code and OS noise.
+So we have this in place, and now we know that this will be ignored when we push this
+project to the repo. It's good.
+So let me close out of this.
+We can leave this here, that's fine.
+Next thing we're going to do, we're going to create the module folder for our harness,
+and we're going to be doing that at the root of the project.
+Going to create that, and we'll call this harness.
+Yeah, that's basically what we'll call it.
+We'll call it harness.
+And this is where our source code is going to live.
+This is where our harness source code is going to live.
+It's going to be a module.
+So I'm going to add the module file, the init file in here.
+And for now, I'm just going to paste some comments here, which is all we're going to
+be doing for now.
+It says, marks the harness directory as a Python package, intentionally empty for now.
+We'll add, we export as the package grows.
+Yeah, so we're going to do that.
+As this package grows, we're going to add all our exports.
+One thing we're going to be doing, or I will try to do is that every single layer that
+we're going to be building, whether it be the memory layer, be it the tools layer and
+all that, we're just going to have them in their own sub-module folders inside this harness
+folder to kind of have a clean arrangement, and we're going to export them from here.
+So let's just leave this as it is now.
+It's already a module as is.
+And let's move on. Let's move on.
+So the next thing we're going to create is the entry point for our harness, entry point
+for our harness.
+We're just going to call that agent.py, kind of sounds about right, but you can call it
+anything you want.
+The main thing is that this is the entry point for our harness project.
+So agent.py also, let's just leave it empty for now.
+We're going to be doing a lot here.
+This is where we're going to be wiring a bunch of the features for our harness in.
+For now, let's go this way.
+So agent.py, let us also add a standard readme to this project.
+I'm going to go here, say readme.md.
+So it's going to have a readme folder.
+This is no exception.
+See, we basically have an introduction from scratch, agent harness built over the course
+of nine chapters, which is the target for this course. Nine chapters.
+I don't know if it will be less than that.
+Probably some things can be summarized, but I think nine chapters is still the goal for now.
+So set up, just clone the repo, set up a virtual environment, install stuff and run it.
+Copy your example environment file to the actual environment file and fill in your open AI key.
+How to run it, coming soon, we're going to be incrementally updating this readme too
+so that we can keep up to date.
+But at the end of the project, you're going to get a standard readme.
+So that should be good.
+We have our readme file.
+And yeah, I think that's what this project should look like for now.
+We have our virtual environment.
+We have our requirements file, readme, gitignore, example environment file and the actual environment file.
+We have our harness module.
+Inside it, we have our module file and we have our entry point, which is agent.py.
+So these are all good. But let's test.
+Let's test if our OpenAI SDK is working and if we can communicate with our LLM provider that is OpenAI.
+To do that, I'm just going to create a file at the root of this project, call it smoke.py.
+And inside smoke.py, I'm just going to get a bunch of code, simple code that basically
+calls the OpenAI API.
+So what we do here, we import the OpenAI SDK.
+We call loadenv to get in our environment variables.
+We create a new client for our OpenAI SDK, then we call the chart completions endpoint,
+we call the create command.
+We give it, we tell it I want to use GPT 4.0 mini.
+We are sending a single message, which is a user message that says, say setup works
+and nothing else.
+Yeah, just say setup works and nothing else.
+And we print out the message from the single response that we get back, we print it down here. So that's good.
+Let's pull this up and run it.
+Now to run it, we need our OpenAI API key.
+So you need to add that to your environment.
+Pull this up, put it to the side, we'll say exports OpenAI API key equals, then you put
+your OpenAI API key.
+Later on, we're going to be doing all that from our environment file, or rather, let
+me just do that right now.
+Instead of going through all this, just, you can do this, you can set your OpenAI API key this way.
+But you can just go into your environment, that's your .env file, and then just add the OpenAI API key.
+I'm going to be doing that off camera, because API keys are not something that you should expose.
+And later on, I'm going to be back, and we're going to run this smoke.py file.
+So I've added my key to my .env file, and now we can pull up the command line once again.
+I don't need to add it to my command line.
+And it's kind of good to test that our .env file is working and also that we can communicate with our API.
+So it's good that we just add it to our .env right now.
+So let's say python smoke.py, let's go on smoke.py, let's hit enter, and as you can
+see, it just says setup works, setup works, because if you look at the prompt, we say,
+say setup works and nothing else, say setup works and nothing else.
+So it just says that, even though it capitalized the first character, which is one of the non-deterministic
+nature of LLMs, but yeah, we get what we want, setup works, and that's fine.
+Did we tell it to add a full stop?
+Yeah, it also added a full stop, so, but that's fine.
+This shows that our setup works.
+And now I'm going to commit this lesson off screen so that anytime you come to this lesson,
+you can always have it, have everything at this state.
+In the next lesson, we're going to start building out our loop.

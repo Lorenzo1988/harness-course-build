@@ -1,0 +1,124 @@
+So in this section, we have built our bear loop, but it isn't an agent, at least not yet.
+It's basically a stateless model that we've wrapped in a session-scoped while loop.
+It has no surface area into the world so it cannot use tools, it cannot perform any action.
+Everything that turns it into an agent is what we're going to be building next.
+But before we proceed to that in the next section, let us expose the things that it can't do.
+We already know what it can do currently. It can hold a multi-turn conversation in a single
+session. We can see the entire history of the conversation on every turn.
+And it can follow instructions from the system prompt to a degree because, you know,
+remember the thing about soft constraints and hard constraints? We're going to be seeing that
+more clearly later. And also, we wrote our loop in a way whereby it can just exit by us calling
+exit or quit. All cool features. All cool features. Now let us look at what it cannot do.
+And we're going to be discussing the chapters where we're going to be filling those gaps.
+Let's run our agent. And like I said, right now, we're not trying to test our agent for what works.
+We're trying to test it for what does not work. So the first thing we're going to do is to say
+something like, can you read the requirements.txt file and tell me what dependencies are installed.
+So it tells us I can't read files directly. Please provide the content of the requirements.txt file
+and I'll help you identify the dependencies. That's the first failure. The failure of reading
+or writing files. Basically reading in this example, but that's what we're trying to surface.
+It cannot read files and it cannot write files. The agent simply defers. This is actually the
+right behavior at this point. But still a real limitation because our agent is sitting right
+next to the file that we requested about. We're simply asking a question and the agent has no
+way to look. It doesn't know how to find this file, even though this file is sitting right here.
+Every coding interaction you have had with Cursor or Cloud Code involves some sort of reading or
+writing files. So the first thing those agents do is open the code base. But these agents can't.
+And this is what we're going to be fixing in the file system layer chapter.
+The chapter on file system, which according to plan should come right after this one.
+This is where we implement the read tool, the write tool, the list tool and the delete tool
+as harness tools. We're going to be registering them in a tool registry.
+And we also bind the workspace to the agent so that it gives us the surface area where it is
+going to operate. So yeah, file system layer. That's what is going to be solving this problem.
+Let us look at the second problem by asking another question. Say, can you run the tests
+and tell me what failed? Can you run the tests and tell me what failed? By the way, we've not
+given it any tests. And even I don't have the context of what this question is. But once you
+what the agent is going to do about it, let's see if we give the agent something this vague,
+something this vague, it can figure something out. Okay, it says, I can't run tests directly.
+Please run your tests and share any error messages or failures you encounter. And I'll
+help you troubleshoot. So it doesn't even see any tests. So it wants us to go do that. Yeah,
+you do that. And, you know, tell me what you got. Give me the output. And I can help you
+troubleshoot because we all know one thing models can do very well is analyze text as long as you
+give it to them, they can properly analyze it. So there's that. Let's also say, can you tell me
+whether people install pandas
+works on this machine? Tell me if that command works on this machine.
+Again, comes back and says, I can't check the status of your machine or execute commands.
+You can try running pip install pandas in your terminal. And if you encounter issues,
+share the error messages for assistance. Same defraud, different surface. As you can see,
+running tests, executing scripts, calling API's installing dependencies, none of it is currently
+available. The agent can definitely talk about it, but it can't do any of them. Now, we're going
+to be solving these problems in the code execution layer chapter, the chapter on code execution.
+Here we will have our loop, dispatch two calls. And we will have a bash will be creating a bash
+tool as a meta tool that the agents can use to act on our environment in our environment,
+act on the real world. Also, we're also going to be solving some of the problems in the sandbox
+layer section. This is where the execution moves into a docker container, isolated from the host.
+So that will also extend the type of surface area options that we can have available to our agent.
+So we've seen the failure of running code and commands. Let us try out the second failure.
+I will say I'm refactoring a Python codebase. By the way, that's a second failure. Sorry,
+let's try this next failure. This is a memory test. Let's give it a memory test.
+I'm refactoring a Python codebase that uses requests. But I want to migrate
+to HTTPS. Can you let's see, can you help me plan the migration?
+Can you help me plan the migration? You think there's something I can do?
+You think so? Let's check it out. Let's check it out. So it responds
+and gives us this seven or eight item list, eight item list on how to run the migration.
+Definitely, we don't need to read all that. But as you can see, yeah,
+say sure, here's a basic plan for migrating from requests to HTTPS, which is good.
+Then these are memory tests, like I said, so let us quit. Let's quit this session.
+So it says goodbye and all that. Let's run the agent once again.
+Now let us see if we can remember what we discussed. Let's say okay, ready
+to start on the migration we discussed. Ready to start on the migration we discussed.
+Just started a new session and said, sure, please provide details on what you need to
+help for the migration. It doesn't, we've already given you details. And it has given us a migration
+plan. Now it's acting as if it knows what we're talking about. But it doesn't. It's telling us
+to provide all the details back. Let's say, but I already, but I already discussed the migration
+with you and you gave me a plan.
+But I already discussed migration with you and you gave me a plan. It says, I don't have the
+context of our previous discussions. Please share the migration plan or key points and I'll assist
+you from there. Yeah, it can't remember where we left off. The end has forgotten everything.
+And this is not a bug. It's not a bug. Because we ended the previous session. So it doesn't
+have information about that. The memory is cleared from memory because that conversation
+is structurally lives in memory. So when we ended our session, the memory was cleared out. So we
+don't have access to it. And because there's no persistence anywhere, it can't remember.
+It can't remember. So the agent does not, does not have a way to point to the session before it.
+In fact, the agent actually has no concept of a session before this one. This is all for it.
+This is the only time it has ever existed. This is the only time it has ever existed. So it doesn't
+remember anything from a previous life. So this is a long term memory gap. States that should
+survive past a running process. We have that gap. Our agent needs to be able to remember things from
+previous sessions. So we need to fill that gap. Because without long term memory, every session
+is going to start cold. And we're going to be fixing this first in the file system layer.
+We're going to be adding, that's where we'll start adding agents.md, then improving it later
+in the memory and search layer. That will be where we then add rag,
+standardize our agents.md file and just set up our agent with standard long term memory tools for it
+to always remember what is required across sessions. So that's another thing. Let's check
+for another gap. This will be kind of an observability gap. We're going to see if the
+model can provide us good metrics that we can use to track what it is doing. For that, I'm going to
+say what was the last thing you said to me exactly? Let's see what was the last thing we discussed.
+What was the last thing we discussed? Of course, it will be migration. It won't say that we were
+able to recall past conversations, provide details about the migration plan. So definitely,
+it still only knows about migration that we're talking about, even though it doesn't have
+details about it. But let us ask a direct telemetry question.
+What model are you running on? I think you should be able to tell us that.
+What model are you running on? I'm based on OpenAI's language model architecture,
+but I don't have specific version details. I'm here to assist you with coding and software
+engineering tasks. This is definitely from the system instruction. So it tells us it's from
+OpenAI, but it can't tell us if it's GPT-4, if it's GPT-5, if it's GPT-3.5. It can't tell us that.
+Let's try another one. Let's see how many tokens did the last call use?
+I cannot access real-time data or provide token usage from previous interactions.
+You can check token usage using your own tools or API logs if you are using an API.
+The agent can simply describe its own behavior in words, but those descriptions are themselves
+model outputs. They can be wrong, they can be vague, they can be fabricated,
+and it doesn't even have any way to check them against any sort of ground truth. We don't have
+any logs of what calls were made, no record of how many tokens were spent, and no trace of why
+the agent said what is said. So this is what we're going to be solving in the observability
+and evaluation chapter. We're going to be using langsmith or langfuse to instrument our RNS in
+order to extract metrics that are going to be used to analyze the performance of our RNS on
+the dashboard. With this information, the agent becomes something that we can measure and improve
+and not just something that we observe and just hope that it works as intended. So yeah, we've
+seen a lot of gaps here. Other gaps exist like long-running tasks. We won't be able to check
+that here for now, but there's a chapter on that where we're going to be dealing with that
+and bringing things like ralph loops, some things like plan.md into place. Because most of these
+agents, they just lose context after like 30 to 40 rounds. Even with the old replaying of the
+conversation history, by the time you have 30 to 40 rounds, somewhere within like round 25,
+you will notice that the agent starts to forget decisions it made earlier in the conversation.
+Sometimes it starts repeating itself or contradicting what he said earlier and often
+producing answers that are technically correct, but don't really fit constraints that you defined
+like 20 times ago, just spitting out generic stuff. So these are the gaps that we're going
+to be closing with the sections that are going to be coming up after this one.

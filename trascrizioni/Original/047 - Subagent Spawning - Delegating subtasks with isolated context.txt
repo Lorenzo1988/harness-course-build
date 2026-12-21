@@ -1,0 +1,567 @@
+So what we're going to be implementing in this video,
+the feature we're going to be implementing,
+addresses both long context and long horizon.
+In fact, it affects long context a lot.
+That is sub-agent spawning.
+Sub-agent spawning is the ability for the orchestrating agent,
+that's the main agent, to delegate
+an independent task to a sub-agent,
+to like a child agent.
+So it creates a new instance of itself.
+A child agent, often with limited tools,
+limited permissions, its own dedicated system prompt.
+And it gives a specific task to that child agent.
+The child agent gets to run that task in its own context,
+so it doesn't bloat the context window of the main agent.
+And it does all its operations,
+every single thing that processes,
+every single information it gets back from the model
+is within the context window of that child agent.
+The child agent will then summarize its findings
+and send only a summary,
+only a summary back to the main agent.
+So it takes care of context bloat a lot.
+But it's also very helpful in long horizon tasks
+because the ability to just shed tasks,
+to break down tasks and shed it to sub-agents
+is fantastic when you have multi-step operations.
+It's a huge luxury for long horizon operations also
+that involve multi-step operations.
+So yeah, I just dumped it in this chapter
+because I feel, yeah, it's kind of complex in its own way.
+And like I said, we are now solving the hard problems.
+We deal with compaction,
+we deal with tool offloading in the previous chapter,
+then we start having Ralph and the rest in this chapter,
+we can tackle sub-agents now.
+We can tackle branching out of the main agent.
+And it also makes sense
+because everything we've been doing so far
+has been within the main agent.
+Now we get to spawn a clone of that main agent
+and do some work in it
+and have it return back its result.
+So that's what we're going to be implementing
+in this chapter.
+And it's now time for design decisions.
+I hope you're enjoying this part
+because this is where we get on the same page.
+Like I said, this is where we get on the same page.
+And this is where you also look at the decisions
+and be like, I'll probably do it a different way.
+Maybe I should try this way, maybe I should try that way.
+You go and experiment, you come back to agree
+or you come back to improve the decisions
+that we're making here.
+So this is going to continue to be our blueprint.
+So design decisions.
+First, we want to constrain sub-agents, not orchestrators.
+We want them to just remain sub-agents.
+They should be workers.
+There should be a subset of the parent.
+They should have their own tools, but not all tools. Not all tools.
+For example, we're not going to give them
+a tool to spawn another sub-agent.
+We're going to be creating a spawn sub-agent tool
+as we're going to see later.
+But we're not going to give that tool to a sub-agent.
+In things like Cloud Code,
+I think you can go like three levels deep.
+You can even configure it in something like settings or PY
+or through an environment variable,
+configure how nested your sub-agents can be.
+But that's Cloud Code and they have like
+a lot of the best engineers in the world working on it.
+So yeah, they can get that complex.
+But here, we don't want our sub-agents
+to spawn other sub-agents.
+We just want them to remain workers.
+They don't spawn sub-agents.
+Another thing they won't do is update plan.
+So they're not going to update plans.
+They're not going to be given the update plan tool.
+We don't want them to talk to memory.
+We don't want them to control the plan.md.
+That should still be the work of the main agent.
+That should be the main agent doing his bookkeeping.
+We also don't want them to have remember.
+So basically, three things we don't want them to have.
+Let me list them here.
+We don't want them to have spawn sub-agents.
+We don't want them to have update plan.
+The main agent should be the one in charge of that.
+And we don't want them to have remember.
+So they should not be updating agents.md.
+So no access to these tools.
+They should just remain sub-agents.
+They have access to all the read, write,
+make directory, git tools and all that.
+Yeah, web search. That's good.
+That's good enough.
+The other thing is I want them to share
+the same sandbox with the main agent.
+Of course, we can have a more complicated system
+where they spin up their own sandbox.
+But for now, we want them to operate on the things
+that the main agent is also operating on.
+So we want them to have that shared workspace,
+which is a very, very common thing.
+It's a very, very common thing.
+In Cloud Code, it's a very, very common thing.
+But in Cloud Code, if you want to have like
+different sub-agents or each sub-agent
+having like a clone of the workspace,
+you can use something called work trees.
+That's what Cloud Code does.
+Just have work trees and work trees.
+What they basically do is that they check out
+the main repo, the workspace.
+They check out the workspace so that the sub-agent
+can work on it without clashing with other sub-agents.
+But here, well, okay to share the same workspace.
+Also, we're going to be creating our sub-agent tool.
+This is a tool that is going to be spawning a sub-agent.
+And as you see, it's called spawn sub-agent.
+We're going to give it a task and a list of tools.
+A task and a list of tools.
+If we don't give it a list of tools,
+yeah, it will just have those other tools
+without these guys.
+Because we really want to make sure
+that it doesn't touch these guys.
+Then also, one key decision I made,
+and it's for the sake of this course,
+you don't have to carry along with that,
+even though if you don't follow it,
+you have to do your own work,
+is that we're going to run our sub-agents sequentially.
+Yeah, we're going to run them sequentially.
+The main agent is going to wait for them
+to finish their task.
+And let me tell you, you can always do this in parallel.
+Most of the typical implementations out there
+are run them in parallel.
+But honestly, I don't want to complicate this
+much further and have us dealing with parallelism,
+synchronization, and all those kinds of stuff.
+You can have them run in parallel
+with something like Python's thread pool executor.
+Can have them run in parallel.
+You have to find a way to manage the communication
+between the main agent and the sub-agent.
+You can take cues from what we implement here.
+But when they're in parallel, it's not that trivial.
+There's a lot of parallelism you need to manage.
+So for now, we're good to just wait
+for the sub-agent to be done and to return his results,
+then we continue.
+Probably pass to another sub-agent.
+Yeah, pass another sub-agent and pass the next sub-agent.
+But feel free to run them in parallel
+by putting them in a thread pool.
+So that's another design decision for this harness.
+If I have an implementation,
+if I end up creating an implementation
+that has parallelism with it,
+I'm going to put it in a different branch.
+I'm going to put it in a different branch
+and mark it as this lesson 0804.
+I'll mark it 0804 parallel, 0804 parallel.
+So if you see that, not a promise,
+just an experiment I'll do on my own.
+If you see that, you can check it out
+and probably compare it with your own parallel execution.
+So that's one other thing.
+Now, sub-agents will get their own specific prompts.
+Sometimes sub-agents inherit
+from the main agent's system prompt,
+but we're going to give our own sub-agents
+their own specific prompts.
+Our main agent system prompt is already very, very big,
+containing things for even stuff like RAG,
+remembering stuff, updating the plan,
+plan mode, and all this kind of stuff.
+We don't want that.
+We don't want that for our sub-agent.
+We just want to give our sub-agent
+his own dedicated and focused system prompt.
+Something like, you are a focused worker agent.
+You've been given a specific task.
+Do the task, then return a concise summary.
+So stuff like that should be scoped.
+Then our sub-agent mechanism, we're going to keep it thin.
+So we're not going to have sub-agents
+that will be doing compaction,
+that will be doing tool offloading or planning.
+Nah, just do your thing, do your task,
+do your singular task, and return the result.
+Those type of problems can be quite difficult to solve
+if you start packing a lot of complexity
+inside a sub-agent.
+So at the end of the day,
+you're basically creating a clone of the main agent
+and synchronization can become a real problem.
+Then we're going to have a sub-agent execution log.
+So whatever they do,
+even though we don't have all that context
+passed back to the main agent,
+we're going to dump everything they do into a log file.
+So you can always inspect that after the fact.
+Then we're going to add a guideline rule
+just to tell our parent system that,
+yeah, you have sub-agents,
+so don't try and do all the work yourself.
+Keep your context thin.
+Any independent task, just give it to a sub-agent,
+let the sub-agent do it, and come back with the result.
+So those are our design decisions.
+And with that in place, we can start the implementation.
+So back in VS Code,
+let us implement sub-agents in our system.
+So where do we start? Config, yeah.
+If you guessed config, you are right on the money.
+So I'm just going to copy
+what the new section in our config file is going to be.
+I'm going to go to config.py,
+go to the very bottom,
+and we're going to add some configuration parameters
+for our sub-agents.
+Let's scroll up.
+Now we have a sub-agent spawning section.
+First, we want to have a sub-agent step budget.
+We want to give them their own step budget
+because, yeah, they too will need to know
+when it's okay to stop
+and just return whatever you have back to the main agent
+because we don't want to be waiting for you forever.
+So we have our sub-agent sub-step.
+Then also we have our sub-agent default tools.
+We give them just the regular tools,
+including web search and recall,
+but they don't have spawn sub-agent
+or remember update plan.
+We're not giving them that.
+So these are only the tools they will be using.
+You can continue to fill up this list as necessary.
+Then we have our log path.
+We're just going to put them in the data.harness folder.
+That's where we're going to put them.
+Say sub-agents.harness4 slash sub-agents.
+That's where they're going to be.
+And they just kind of do their thing there.
+So those are the configuration parameters.
+Not really something big.
+Now let us create their own system prompt.
+Their own system prompt.
+That should be in prompts.
+Yeah, it's in prompts.
+And this is going to be sub-agent.txt. Sub-agent.txt. Yeah, okay.
+Let's read what this says.
+Says you're a focused worker agent.
+You've been delegated one specific task
+by orchestrating a parent agent,
+by an orchestrating parent agent.
+Your job is to complete a task
+and return a concise summary of what you did.
+Your task, the task will be given to you
+as the first and only user message.
+Whatever user message comes next, that's your task.
+Read it carefully, then execute.
+Do not ask for clarification.
+We don't want to be having a conversation
+with you back and forth.
+If the task is ambiguous,
+make a reasonable interpretation and proceed.
+There are Cloud Code versions that used to do this.
+Then later, I think the newer versions,
+the sub-agent can kind of qualify an event
+to the main agent if it needs a user input.
+So it can kind of interrupt its flow
+and ask for user input and then continue.
+Like I said, thousands of engineers working on Cloud Code.
+It definitely has to be one of the best.
+So the parent agent, we don't do any correction needed.
+Our tool usage, you have a subset of the full tool set
+enough for the task at hand.
+If you find yourself wishing for a tool you don't have,
+like update plan or spawn sub-agents,
+that's a signal that your task is scoped too broadly.
+Yeah, if you are looking for a tool we didn't give you,
+you're probably doing the wrong task.
+Complete what you can and report the limitation
+in your summary.
+Tool output handling, light tool outputs may be offloaded
+so you can do offloading.
+We said you can't do tool offloading.
+Oh, interesting.
+Light tool outputs may be offloaded to tool output files.
+Okay, yeah, it can actually read from them.
+Do not use recall to look up this information and all that.
+Finishing, when your task is complete,
+produce a summary, a concise summary as your final response.
+The parent will use your summary as a tool result
+so be specific about what you accomplished,
+what files you touched, and any decisions you made
+that the parent should know about
+because the parent needs to know about everything
+that you changed in its workspace.
+It's the owner of the workspace,
+you need to tell him what you changed.
+Keep it under a paragraph
+unless the task generally needs more.
+Do not offer to do more work.
+You're done, good.
+Ask for the next task or wait for confirmation.
+Don't do all that, just complete your task,
+summarize what your results are,
+and flag yourself as done.
+So these are our sub-agent prompts.
+The system prompt is going to be going to every sub-agent.
+Now let's create the sub-agent module itself.
+This is sub-agent TXT, right?
+Yeah, sub-agent.txt.
+So let us create that, that will be in the RNS folder.
+Sub-agent, sub-agent or sub-agent, sub-agent.py.
+Sub-agent.py, that's good.
+Let's grab the code for that, that's also quite a chunk. Let's go up.
+So sub-agents pointing the parent agent delegates
+independent tasks or subtasks to child agents
+with isolated context, shared sandbox,
+and a subset of tools.
+We import some core libraries here,
+our .env because we will need to use a model too,
+that's why we're also bringing in OpenAI.
+Load our environment variables,
+import our configurations, our model,
+including the sub-agent configurations.
+By the way, you can use a different model
+for your sub-agents.
+Yeah, you can use a different, cheaper model
+for your sub-agent.
+We get a sub-agent system prompt,
+get tools and registry.
+Good, good, good.
+Let's keep going.
+So we have our budget it message for the sub-agent too.
+Yeah, they have their own also.
+The timing helper, this logify basically just turns
+a task into a file save operation that can be run.
+This write execution log is the one
+that is going to write everything that our sub-agent does
+into that RNS sub-agents folder.
+So next we have the get agent or tool schemas.
+So what we basically use this to do
+is get all our tool schemas
+and limit them to only the tools
+that the sub-agent should use.
+So that when we are loading our model with our tool schemas,
+it will only be tool schemas for the sub-agent.
+So we'll get that from registry.
+Then we run our sub-agent react loop,
+which is similar to our regular react loop.
+We start that step count to check for our step budget.
+Then we run that while loop, send our first message.
+Then we loop over our tools.
+If we have any tool, are we doing that here?
+No, here we're checking whether we have a tool.
+If we don't have any tool, this one will run.
+This is where we check for our step budgets.
+And if we do have tools,
+this is where we actually loop over the tools
+and return their results.
+Then at the end of the day, we just return,
+we're returning messages basically.
+The aim is to always return a message back.
+So that is the message that the parent is going to consume.
+So it returns the assistance final text directly,
+not the message object.
+So it will just return the text.
+Then we create a local variable here for our client.
+These are our spawn agents tool.
+It creates its own message list.
+Like I said, the first thing it sees,
+the first user message it sees is a task.
+It prints out this message to tell us that,
+yeah, I'm running a sub-agent.
+And it runs the sub-agent in its own react loop,
+writes the oldest tree to the log file location,
+computes the step count,
+the number of steps the sub-agent took to complete,
+and just adds that, yeah,
+this sub-agent completed this number of steps
+and you can find the logs at this part.
+And returns a summary.
+Returns a summary.
+I think that's the last thing here. Oh, yeah, good.
+So these are our spawn sub-agent tool
+that our main agent is going to be using
+to spawn up sub-agents.
+Let us import that.
+That will be in our tools init file.
+That's this guy.
+Let's make sure that we're importing it
+so that it's easily accessible to agent.py.
+Then remember we said we're going to add one guideline
+in our system prompt.
+So let us do that in system.txt.
+These are our guidelines section, right? Okay, good.
+So we're just going to add this one bullet point down here.
+It says for planned tasks that are generally independent,
+there's no shared state with other sub-tasks,
+no ordering constraints, no cross-task dependencies,
+spawn a sub-agent to undo each
+rather than doing them sequentially in your own context.
+This keeps your context lean
+and lets each task run with fresh attention.
+But tasks that do have dependencies, e.g. this guy,
+given what you learned from previous tasks,
+execute them yourself in context.
+So yeah, these are our guidelines, right? Yeah.
+So we just add that single guideline
+to let our main agent be aware
+that you now have sub-agents.
+You can now spawn children.
+You can now create children.
+So create children and give them the task
+that you feel are independent
+and they can run on their own.
+So yeah, we get that in place.
+Think now we can run our Harness.
+Now we can run our Harness.
+So housekeeping, we delete workspace.
+Delete workspace.
+We don't want bloats from the previous tasks.
+So we delete our workspace.
+Then let us bring up our Harness.
+I'll still mention, make sure Docker is up and running.
+Make sure Docker is up and running.
+So yeah, we have all the usual guys,
+run compact to force compaction,
+run Ralph with an instruction
+to handle execution and all that.
+So that was good.
+Let us give it a task.
+Give it a task that we know that is independent.
+It's independent.
+And let us see how it will go about it.
+Let me go back to that prompts folder.
+So that will give you the prompt I'm using.
+And you can also use your own prompt.
+You can also use your own prompt,
+but at least so that you don't have
+to start cracking your head, you can use this.
+So this will be subagents.txt.
+So got a prompt.
+Okay, so I need three technical evaluations, one for each.
+One is whether we should adopt Kubernetes,
+whether we should adopt GraphQL,
+whether we should adopt event sourcing.
+These are three independent evaluations,
+no shared context between them.
+Draw up a plan first.
+One task per evaluation so I can review.
+Don't start executing yet.
+So we say don't start executing yet
+because we want to review what the plan is. Here we go.
+Back to our honest session.
+It's always cool to see the plan first,
+then we can then tell it to execute.
+So let us see this.
+Let's see what it would bring up for us.
+So you see it's doing that update plan.
+And yes, it tells us, yeah,
+I've created the evaluation plan
+with three independent tasks.
+Let's check that it actually did that.
+Trust, but verify.
+So we have a plan.md.
+And just as it said, it did.
+It has three plans, three tasks that are open.
+Now let us execute.
+And because we have Ralph now, just use Ralph.
+Might call it, might not call it,
+but let's just use Ralph
+so that we can always know
+that it is going to complete everything.
+So we say Ralph, now execute. Now execute.
+Each evaluation is independent.
+So our job here is to see whether to spawn off sub-agents.
+And I really hope it does. It just has to.
+That's been up sub-agents
+because these are independent tasks.
+We've told it that if it has independent tasks,
+it should use sub-agents.
+So let us see what it would do.
+Basically just updating plan. Oh, sub-agent.
+Yeah, sub-agent.
+So we have a sub-agent.
+Spawn off sub-agents.
+How many sub-agents do we have? Okay, just one.
+Just one running.
+Probably the first.
+Then spawn off another sub-agent.
+That one has finished also.
+Yeah, yeah, yeah.
+Yeah, I almost thought it was going to spin off sub-agent.
+Probably we'll just do it on its own.
+But yeah, it's following our instructions
+and spin off sub-agents.
+Whether to use event sourcing.
+So it's spawning up another sub-agent for that.
+So it actually took our three tasks
+and it spawned up sub-agents for each one.
+The third one has completed
+and our task will be updated and we should be done now. Cool, good. Awesome.
+Awesome, awesome, awesome.
+You might want to ask why I was panicking a little bit
+at the beginning because when I did my demos,
+it was start spawning the sub-agents first.
+So when I didn't see it spawn a sub-agent first,
+I was a bit worried,
+but I guess it was just checking the plan
+before it now decided to spawn up sub-agent.
+And I've run everything,
+made sure that the goal is met and we're good.
+So this is cool.
+If we go to plan.md,
+we see that it has checked everything to be successful,
+to have been done.
+It even added notes.
+GraphQL allows precise data requests
+and efficient data fetching.
+Voice complexity, security risks,
+and caching challenges should be considered.
+Yeah, that's why I can't remember anyone
+that has mentioned using GraphQL for like half a decade now.
+Kubernetes offers scalability, high availability,
+resource optimization, and flexibility,
+but comes with complexity.
+In fact, the second name of Kubernetes is complexity.
+Let's go to our workspace.
+So we have our tool outputs.
+Definitely, you see different recall operations
+because we are asking it if we should adopt this.
+So it went into our RAG information
+to check what we're currently using,
+how we're currently using them,
+then searching the web to research
+to get the best practices.
+Then if we go to the .ns folder now,
+we go to that .ns folder,
+we can see our sub-agent outputs, our sub-agent logs.
+This is what it did.
+These are all the conversations it had.
+The first one, the second one,
+I'm actually opening this chronologically,
+and the third one.
+So these are logs all available for you
+to inspect what is happening with your agents
+because sometimes when you want to dig into
+what is going on with your agents,
+why did he do this?
+Why did he take this decision or that decision?
+You might have to drill down to what a sub-agent actually did
+within the whole operation.
+So yeah, we have sub-agents working
+and that's another awesome feature
+we now have in our RNS.

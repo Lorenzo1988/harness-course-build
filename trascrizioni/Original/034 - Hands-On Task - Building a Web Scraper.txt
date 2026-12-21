@@ -1,0 +1,102 @@
+Once again I would like to welcome you to the video where everything comes
+together. All the pieces, that's our sandbox class, the custom Dockerfile, the
+containerized bash tool, everything operating together as a coherent
+execution layer. In this video, you get to watch the agent complete a realistic web
+scraping task inside the container, autonomously installing dependencies,
+writing the scraper script, running it, and producing a structured output. And
+here's a task on the screen. Here's what we wanted to do. We wanted to go to
+Hacker News. We wanted to get the top 20 story rows. And this is not, this is
+non-trivial because sometimes you have adverts and stuff like that, posts that
+are sponsored. So it has to read all those because they don't, sometimes they
+don't contain the same structure as a regular post. So this is some work it
+needs to do. Then we wanted to capture from each story, we wanted to capture the
+title, the URL for the story, the points, and the comments. And to make this happen,
+it needs to install any Python library it needs that's inside the sandbox. At the
+end of the day, it should simply write its result into this file, HN underscore
+top20.json in the workspace. That's basically what we want to get back, but I'm
+sure we'll see the scraper script too. That'll be cool. So let us begin. The first thing we
+want to do is to set up our harness for this task. And when I say set up our
+harness, we want to configure. So for this operation, I want a different set of
+allow and deny lists. I don't want it to just be open. So for the allow list, I'm
+going to give it everything it needs. The language interpreters, basic file
+inspection, network tools, and git. So just give it that. Then I'm also going to
+have a deny set. If you trust, if you want to trust the agent not to do anything
+malicious or destructive, yeah, you can leave this to open. But this restricts it
+to make sure that it doesn't do anything funny. The next thing we want to do is in
+our workspace. Now you can leave it as is and run the project. But that will keep
+all the git history from the previous runs and also all these files. So I'm
+just going to delete this. I want a clean slate. So workspace gone. The next thing
+is not something I'm going to do, but I will ask you to verify. And that is the
+fact that you've built your container image and it is available. Make sure you
+verify that you've built your container image and it is available. So in case
+you've not done that from the previous lesson and you're trying to run this
+lesson, know that this is something you need to do. Yes, it is something you need
+to do. You need to verify that you have this container image if you want to run
+this demo. But if you've just been watching along so far, you've not been
+building along, that's fine too. That's fine too. No shame in that. You can just
+watch the agent run. Just watch the agent in its awesomeness. So that's all the
+setup we're going to do. Just allow and deny this configuration and delete in
+our workspace so I can start with a clean slate. Let's bring up the honest
+about honest and it starts up speedily which we expect. Now let us give it our
+task. I'm going to say scrape the top 20 stories from Hacker News' front page
+which is news.ycombinator.com just in case he wants to hallucinate that
+specific. Say for each story. For each story, capture the title, URL, URL points
+and number of comments. Save the results as HN underscore top20.json
+in the workspace. If you need any Python libraries, install them. So feel
+free. Install them if you need to. Now because we don't have any live login
+implemented at the moment, I'm going to open this file explorer so we can see it
+run because everything is just going to be happening in the background and a lot
+of magic is going to be going on. But to have a little visualization here, I'm
+just going to open this so that we can see what is going on in the workspace. So
+we have our task. Scrape the top 20 stories from Hacker News' front page. Capture
+the title. Let's put it aside. The title, URL points and number of comments. Save the
+results. This is currently truncated but at least we know that we wrote everything. Save
+the results into the HN underscore 20.json file in the workspace and if you
+need any Python libraries, install them. So let's hit enter. As you see because we
+ran the agent, it already created workspace. So let us hit enter on this
+and see what is going on in the workspace. Just observe the workspace. You
+see it's created scripts. It created scripts. Let's open scripts and see what's
+going on inside. So it has created a scrape underscore HN.py file. That's
+definitely the scraping script and definitely right now I'm sure it's
+exploring the target, using call, installing dependencies that it needs.
+We have another file there, scrape HN fix.py. That's probably, that looks
+like something that will be an intermediate file. Probably will delete
+it before the end of the process. Yeah, a debug file. Interesting. A debug file.
+Interesting. That's pretty interesting. Sometimes it will run this, observe a bug.
+We have another final, scrape HN final. Interesting. It's really lovely to see
+all these intermediate files and all that. And we're done. And we're done. So it
+tells us the scraper successfully captured the 20, the top 20 stories from
+Hacker News, saving it in HN underscore top.json. We would like me to assist you
+with anything else. Oh, thank you. So we have all these scripts, which is
+interesting. When I ran this at first, it just created one script and it called
+the folder scraper. But this seems to be the main script, I believe. It seems to
+be the main script. And you see it imports BeautifulSoup because definitely
+for scraping BeautifulSoup is a very common Python library for that
+operation. Because we are not installing it in our own environment, you see that
+dependency is not resolving, but it's resolving inside the workspace. That's
+the sandbox workspace. So you see, scrape Hacker News sends the request, uses
+BeautifulSoup to pass it, gets the stories, gets the title, story URL, subtext,
+points. And it gives us, where did you get comments? So we got the comments from
+here. So we got all the comments from here. And you dump the file here. Dump the
+file here, which is cool. We have some intermediate files like fixed. Wonder
+what that does. There's one called final. It's interesting. They kind of all look
+the same. And debug, which kind of looks the same too. But the main thing is this
+guy. As you can see, we have a beautiful JSON file. A beautiful JSON file of the
+top 20 stories, open loggy. It's 18 points. And these are the comments. We
+have air terming, a browser terming you play by waving at your webcam is putting
+some identifiers here that I kind of think are representing numbers, but I
+don't know what they really do. This is just giving us a number of comments is
+not giving us a comment itself. Because I think for example, this if it actually
+has 228 comments, that's going to be too long and too much. So I guess it's just
+giving us a number of comments. So yeah, two factions of c++ 2024. Cerebral C4
+should have added data. I should have told you to add dates. Maybe that would
+make more sense because some of these stories do not look like they should be
+now. Okay, the URLs. Okay, some URLs have dates. So this 20 at least we know that
+this is 2026, which is pretty cool.13 points, more than 13 points, more than 24
+points. Cool, cool, cool, cool, cool. So we've been able to give it a web
+scripting task, went over to Hacker News, did the old scripting operation and got
+all the data we needed in the format we needed and put it in the file we needed.
+What a bunch of scripts for which some of them I don't know why. But I guess
+they're all true scripts, so we don't need to bother about them. The main
+thing we need is this HN underscore top 20 dot JSON. And it has presented it
+here beautifully.

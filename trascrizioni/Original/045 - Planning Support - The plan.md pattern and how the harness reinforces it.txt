@@ -1,0 +1,210 @@
+So in this video, we're going to be implementing the first strategy we're going to be using to
+attack the issues with long horizon challenges. And that is planning support.
+Planning support. And just as with everything that we've implemented, we need to go through
+some design decisions so that we can know how to implement this feature. So basically,
+what we're going to be doing is having a plan.md file, just like we had the agents.md file that
+controls our long-term project context information. We're going to have a plan.md file that's going to
+be located inside the workspace. And it's basically going to be a bullet list of plans for a multi-step
+task. This is going to be for multi-step tasks because long horizons actually are about multi-step
+tasks. So we have multi-step tasks with like 7 steps, 15 steps, the ability to go and come back
+and continue with the tasks or at least keep the agent in the lane of the goal to be accomplished
+through the broken down task. We are going to be having this plan.md to maintain that
+for us. So the first thing is that we're going to have a plan inside the workspace,
+which is the plan.md file. Then we're going to have a update plan tool to update our plans. It's
+going to be helping us to tick off the items in our plan. We're not going to be using the
+right tool because this is just a generic tool. It doesn't know how to pick different sections of
+a particular file and write directly to that section. It's not really suited for that. So
+we're going to be having an update plan tool that the model is going to be calling to update
+our plan. Then we're going to be using a strict markdown format. Some leave their plan.md to be
+of any shape, but we are going to be going with a strict format, which is a markdown file that
+looks like this. The overall goal of the plan is going to be specified here. Then we have the
+status, which is just the overall status of the task we want to perform. And that status is going
+to be controlled by how many of these checkboxes are checked. So as long as all these checkboxes
+are not checked, the status of this plan is going to be in progress. Then we have the task list,
+task list, which are just checkboxes. And what this update plan is going to be doing is just
+helping us to tick them off as the agent completes them. Update plan will also take care of bootstrapping
+this file if it's not available. Once it detects that a multi-step goal has been given, it will
+create this plan first. Then it can then tick them off accordingly. We're also going to have
+a notes section just for any notes that update plan leaves behind. And we're going to have a
+log section of how the plan is going through its lifecycle, when it was created, when a particular
+task was marked as done, just to keep more information. And everything is going to be
+contained inside this plan.md file. Also, we're going to have a hard constraint where we have the
+harness. Enforce a periodic reminder for this plan to be updated. Because leaving this to the
+model, we've been through that. We've been through that several times. The model is going to ignore
+it most of the time. I told you once it comes to cleanup tasks or bookkeeping tasks, models don't
+really shine at those kind of tasks. So we want to enforce it. So periodically, across our terms
+with the task, across the task terms, we want the harness to be enforcing a reminder. Yeah, check
+your plan and update it based on how many things have been done. Update it, update that guy. So
+want to have that in place, even though Ralph will also help us to contribute to it. But we want the
+plan to also be self contained and self dependable. Then we have, we're going to add some guideline
+rules, we're going to be adding some guideline rules to the prompt. So these rules will just
+ensure that the planning activities are routed to the right tools. Then, when does plan get created,
+we're going to be creating our plan when the agent detects a multitask, when you give it
+something like, okay, create me an API with this, with that, with this, with that, it kind of
+realizes that, yeah, this is a multi-step task. So I need to create a plan for this. So that's
+when it creates it. But if it's also, if it has been created before and you start the harness,
+and you want it to continue with the task, it will just use the plan.md that is already existing.
+So it's not like we're creating it, we're auto creating it on a session. No, a question actually
+triggers it, we need a question to trigger it. Also, we're going to be cleaning it up when it's
+done, we don't want a stale plan.md lying around. So when all the tasks are done, we just want to
+clean it up, clean up the file. Also, if the plan already exists, there's a plan already existing,
+and we start up our harness, we're going to auto inject it into the session as a system prompt as
+part of the system prompt. So you go system prompt, agent.md, then your plan is going to come
+next. So that the agent is going to see it immediately without you telling it to reference
+it manually. So yeah, these are our design decisions. Now let us go to the fun part.
+Now back in VS Code, first thing we're going to do during this is becoming a pattern now,
+we're going to add new configuration variables to config.py.
+New configuration variables to config.py, this is going to be a planning section. So I'm just
+going to add those down here. So let's see what we have here. Planning support as a section,
+the plan file name is going to be plan.md as we've agreed. Then we want to update it two times. Yeah,
+every time, at every two times, we want to update it, want to update it every two times.
+So that even for like five step multi step tasks, it still makes sure that it is updating it
+accordingly. So we'll just try to for now but try to tweak this based on your own design and based
+on the tasks you want to give your agent, you can tweak this because this is going to be costing
+you some model calls. So you want to keep it at a reasonable level, not too low. I'm keeping it low
+so that it can be easily visible in these demos. But you want to find something that is sort of a
+balance. So that's good. The number of times before we remind our model that it needs to update its
+plan, then we kind of want to cap how much of our plan.md goes into our session at the beginning.
+Any plan that is exceeding 5000 characters is kind of weird. What are you planning?
+plans are really small. So they're supposed to be like focused bullet points. So mostly most of the
+time, a normal plan is just a few 100 characters. So if you're getting up to 5000 characters, then
+that is that is not a good plan, you probably need to break things down even further. So yeah,
+it's just to put a cap on it so that it doesn't just load too much. Because one thing about plan.md
+is that you can edit it manually, you can edit manually, you can add tasks to it and the model
+is still going to follow it because these just steps you're giving it to follow the model is
+going to follow. So some person might just dump some super big plan.md file into the harness
+workspace and it will just chug up the context and just mess up everything in the long context
+side of things. So we just want to cap it here so that yeah, it doesn't just crash our model
+at startup. So this good. The next thing we're going to create is our planning subsystem.
+I'm just going to put that inside the harness directly at the harness root as the harness
+folder, not the harness application. We call that planning.py. Planning.py inside the harness folder.
+So it's good. Let me get the code for that model. Drop it here. Okay, let's go to the top.
+Planning support a persistent plan.md file that the agent maintains via the dedicated update plan
+tool. It's good. The harness owns three things. It owns the format of plan.md, the session injection
+and also the periodic update reminders. The model owns two things. When to create a plan because it
+decides what the plan is and it breaks down the task and what tasks belong in the plan. So that's
+the composition thing. So yeah, we bring in the time and path for what you suspect them to do.
+Our file name, reminder, interval, injection, tokens, workspace. We bring all those in here
+and then we put our tool. So first we want to have some valid statuses for our plan. We don't
+just want the model to make up stuff. So to do is an open task. Done is something that is completed.
+Blocked is probably something that we're not going to touch. We're not, we're skipping it.
+So then we have our checkbox matching to our tasks. So to do is open, done is X, and blocked
+is the same as to do. It's basically probably just a blocking task I want to come back to
+later. But anything that is not done is basically open. You can add your own syntax if you want,
+if you have a specific syntax you want it to follow, but we're just going to go with this.
+Then we have our plan path, which is where we want our plan to be located, which is basically
+inside our workspace. We have our timing information for our log entries, our empty plan.
+This is the syntax for an empty plan. So we have, we have a plan with a goal. Status is in progress.
+There's no tasks and there are no logs. We just logged that plan was created. So there's actually
+a log. So one single item that the plan was created at this particular time. So this is good.
+That is how we pass our tasks because we need to pass that markdown file. We pass our tasks
+to get the individual sections and also to be able to identify the different
+statuses of all the subtasks. So we've got that in place. Then rendering our plan.
+To render our plan, there's a renderplan.md from its components, produces the strict
+format as the harness passes. Every write goes through here, the format is guaranteed
+correct because the harness controls the serialization. So this is just basically us
+making sure that we enforce the particular structure that our plan has, because this is
+something that's advisable that you enforce a strict format to how planning is going to be done.
+Except you have some very, very advanced model and sentient algorithm or sentient model and
+advanced algorithm, whichever it is, that it can just decide to plan in any way and keep track,
+make sure that it is harness enforced. Then this basically extracts our goal just to get
+the overview of things, where we're actually going, what we are trying to achieve. This
+extracts our log items. If you need any of the log entries or you need the full log entries,
+this detects open items, any task that is open. So it just basically checks anyone that doesn't
+have a status of done and those are the open items. Then load plan for ejection. This is going
+to have the agents to load in the plan.md. So basically just passes that plan and helps us to
+be able to inject it as a system prompt. Then build reminder message. This is going to be
+popping up when we're running our harness. So you're going to be telling us that, yeah, you
+have open items in plan.md. If you've made progress on any of them, call update plan now
+before continuing. So it's just going to keep reminding our model to update his plan. And also
+it will display so that we can see it's like, yeah, it's currently reminding our model to update
+the plan. Then the main update plan tool itself is to create a plan.md when it is needed. So if
+it's performing its update option, it will first check whether the status you're passing is valid
+because you don't want to be passing any wrong status. So then it gets the part for the plan.
+If the plan exists, it's going to read that plan. It's going to extract the goal. It's going to
+extract the tasks, and it's also going to extract the log entries. If it is not available, the goal
+becomes the task you give it, create an empty task list, and it creates a single log entry that needs
+to be passed in. Once that is done, it just basically updates whatever task you want to
+update. That's basically what it's doing here, and it writes it to the part. So good, good, good.
+That's how update plan works. Is there any other thing apart from this tool? Oh, that's good. So that's
+our update plan subsystem. Next, let us add a small gate. We need to add a gate, and that will be for
+our write tool. So I'll go to file system where we have our write tool. The first thing I'm going
+to do is import plan file name from the configuration. So import that. Our write tool is already
+refusing writing to agents.md. We saw that here. It's refusing that already. We're also going to
+make it refuse writing to plan.md because we have dedicated tools for that. So what I'm just going
+to do is just update my write tool with this new version. Just take the whole write tool,
+and replace it with a new version. So what this one does is that it checks, it does the agent.md
+check, skips it, does the plan check, skips it if it resolves, and if not, it just does its normal
+write operation. There's that gate we're adding, and we also updated the doc string just to take
+that into account. Okay, good, good, good. Can jump out of this now. Now let us add update plan
+to our tools. Go to the init file inside the tools folder, and here we just add update plan.
+Come down here, add update plan. It's good. So the next thing we're going to do is now
+get this into our agent.py, integrate it into agent.py. So first we need to do the session
+start injection. We then need to do the periodic reminders. That's what agent.py needs to do for
+us. So let's go to agent.py. Then first let's get some imports for this planning model. I'm
+going to scroll up, scroll down. After the compactor class import, I'm going to bring
+some things in here from planning. Then also from the config, let us bring our plan reminder.
+The config imports are getting big, but let's just put it. So we bring a plan reminder interval.
+We bring that in. Then once we have those in place, let's go to run. Go to run just after
+these messages, these system prompt messages and this agent.md. We'll check if we have a plan.md.
+Okay. So bring that in, bring in plan.md. Let's see, I need to push this in a little bit.
+Boom. So bring it in. And basically what we're doing here is that at session start,
+we're just checking if plan.md exists. If it exists, we're going to inject it as its own
+system message with a current plan from workspace plan.md. I'll put in the plan content.
+And then we print a message that says load and plan.md into context. So basically what we're
+doing there, then we scroll down. You also see that I have declared a new variable,
+declared a new variable called tons since reminder. Tons since reminder. This is what
+is going to be helping us track our tons. It says track tons since the last planning
+reminder was fired. Percession states must persist across all tons of the outer loop,
+not reset with iterations. Increments on each user ton resets to zero when a reminder fires.
+So it's going to be incremented by ton, by user ton, not react ton, by user ton. And anytime we
+use it to inject a reminder, to trigger the reminder, we'll reset it back to zero.
+So we do this, but we need to actually make the agent call it. So that's the next thing we're
+going to be doing. Going to go down. And just after we inject the user message, where are we
+injecting the user message? Consolidating memory, compacting. Yeah, here. So just after we
+inject the user message, before we run react, I'm going to put this here. I think I need to
+also push it in a little bit. Boom. Okay. So we say tons since reminder. So we increment it by one.
+We check if it is greater than the plan reminder interval and the plan has open items because the
+plan actually needs to have open items for us to remind it in the first place. If it does,
+we inject a system message that injects that reminder message. Then we'll print out this
+saying that planning reminder injected tons since last. So we'll put that tons since reminder there.
+And because we have reminded our agent or our model, we'll reset this back to zero. So we
+increment it, check if we are at the point where it needs to remember. If it's at that point,
+then we remind it. It does a stain. Then we'll reset this back to zero so that I can reset for
+the next time. So all good here. I'm making some surgical upgrades to our agent.py. So now we are
+doing the reminder. We are enforcing the reminder is now RNS enforced. The next thing we need to
+do is to go and deal with our soft constraints, which is from the system prompt side of things.
+And what we're going to do is add more guideline items,
+three of them. These are going to be for our planned reminders. So I'm going to put them down
+here with the last three. It says always call update plan when you complete a step or stuck
+on a multi-step task. This is how the RNS knows work has progressed. Skipping this call leaves
+the plan stale and misleading. Never use write on the plan directly. That call will be refused.
+We already did that. Use update plan with your task or the status and notes for every plan
+state change. For any multi-step task, create the initial plan on your first turn of work by calling
+update plan for each initial subtask. Status is going to be to do by default for every task.
+Don't wait to be prompted. Okay, good, good, good. And I think that should be everything, right?
+Yeah, that should be everything. So we have created our planning model, created our planning
+model. We have injected it into our agent.py. We've added necessary configurations.
+So now that we're done with implementation, let us test out our planning support. First,
+I've deleted the workspace so you can go ahead and delete that also. Just to keep things clean,
+delete the workspace. Let's start with a new workspace. Then let us bring up our RNS. So
+python-m rns. Let me pull this to the side. rns.agent. Then let's go ahead and give you this
+prompt. Go ahead and give you this prompt. It says, I want to build a small flask from scratch,
+a flask API from scratch. Cover initial project setup, a user's endpoint with CRUD,
+judge-based auth, and py tests. So let's see what it does with this. This is obviously a multi-step
+task. Let us see how it does that. So we see that it is using update plan to create a task.
+And it has actually gone ahead to start implementing it. So that's cool. That's cool.
+While it's doing that, I think we can see our plan already. I think we can see our plan already.
+I'm just going to go into the workspace. You see, now we have a plan.md file. We have the flask API
+going on. It's doing its thing. Let's open this thing. Let's open this guy. And we scroll down.
+You see, it has given us a couple of tasks. Set up a new flask API project, create user's endpoint
+with CRUD operations, implement, judge. You see, it just ticked one as done. It just ticked the
+setup as done, which is cool. So we can just be looking at these two windows. You see it's
+updating. It has updated the second item. It has updated the third item. Those reminders are
+kicking in. Because if you had left it to the model, they won't kick in. So it's writing PyTest.
+And you see, as it completed everything, it's done. And we're back. We're back. We now have a fully
+ticked out file. And that's just simply awesome. We have a task set up, a multi-step task. It
+created plan.md. It created the tasks. And it ticked all of them off. And we have the flask
+API that we wanted it to create. Track the tasks, go to user's endpoint with authentication,
+and go to tests. The tests are here. Go to tests, and it's done. Planning support in play.
+In our next video, we're going to be looking at Ralph and how we can implement that.

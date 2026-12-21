@@ -1,0 +1,138 @@
+So in this section of the course, we're going to be designing the code execution
+layer for our agentic harness. And we're going to start that by first
+identifying why we need that code execution layer. Of course, a lot of you
+might have guessed, yeah, we need the code execution layer because we want to run
+our code. Simple, right? But there's a deeper problem. There's a more flawed
+problem with our harness, or rather with the current version of our harness, that
+this layer is going to help us fix. And that's the problem with our predefined
+tools. Yeah, our predefined tools. Now we've built the file system layer. I've started
+seeing tools because we introduced the file system. We can now have workspaces.
+And we have file system tools. Tools that would read, write, list files, and so on.
+By the way, I'm using this carbon interface this time because we're going
+to be looking at a lot of small, small code snippets. So it's better to use this
+than the diagramming tool. So we created these tools. We created these tools. And we
+also added six git tools. We added five file system tools, and we added six git
+tools. But there's a flaw in this plan. The tools we currently have work for what
+the harness needs right now. But what happens when a task requires a tool that
+we, as the harness builder, have not thought about? That we've not thought to
+include? What happens? Let's say, for example, the harness user comes and asks
+this question. Let's say it prompts the agent. This question says, how many files
+are in notes origin dot MD? If you remember in our workspace, one of the
+files we generated was, oh yeah, it's git origins. So git underscore origins. So what
+if our harness user comes and says that they want to know how many lines are in
+notes git origins dot MD? In order to execute this task, the agent first has to
+read the entire file into context and count manually. Count the lines manually.
+Meanwhile, from our command line, we can simply run the word count tool and tell
+it to count lines. Yeah, we can easily do that. What if the user says something
+like this? What if the user says, find every file that mentions bitkeeper? For
+our agent to execute this, the agent first has to list the files in the
+workspace, read each of the files, and search each one of them manually.
+Meanwhile, if we had access to our shell, you can just run something like grep and
+say bitkeeper. Yeah, and that will simply just give us our answer
+directly. Or if the user says, yeah, what is the Python version on this system? What's
+the Python version on this system? The agent would have to guess because we
+don't even have a tool for that or a Python tool that can help us get such
+information. But if we had access to our shell, we can simply run Python dash dash
+version. Let's look at two more examples. What if the user says, fetch the current
+readme from the Git project's GitHub page? The agent currently cannot perform this
+task because it has no network access. Or the very obvious flaw that most of you
+would understand the code execution layer to be for, run the Python script
+you just wrote and tell me the output. Our agent right now cannot run any
+script. The script will just sit there in the workspace. The agent cannot execute it.
+It can't verify the output. And this is the type of core issue that makes this
+limitation very, very difficult to ignore. Especially for the coding assistant that
+we are building because not being able to run code is a fundamental flaw for
+this coding assistant. Now, I'm very, very sure a lot of you would come to the
+conclusion that, yeah, let's just let's just add the tools. If we want to count
+how many lines, why don't we add a count lines tool? We want to find every file
+that mentions BitKeeper. Well, let us add the grep tool. Right? We want to find the
+Python version. Let's add a check Python tool. We want to search the web. Let's add
+fetch URL. Simple, right? And if we want to run our code, we can also add a run
+Python script tool. Right? Add a tool, add a tool, add a tool. You want to open zip
+files? Let's add a tool. You want to convert JSON to CSV? Let's add a tool. You want to
+compile TypeScript? Let's add a tool. Just identify one gap, ship a tool, move on.
+Now, as you may have noticed, this is turning out to be a treadmill. And you
+are going to get tired quickly. Because every task the agent encounters would
+always open up some new gap. It will always open up some new gap. And you keep
+filling it with tools. More tools, more tools, like a black hole. It just keeps
+requesting tools. More tools, more tools, more tools. You will never catch up. Once
+you block a hole, another hole is going to pop up. Every task you solve with a
+new tool, the next task is going to reveal something else that you need. And
+also, all these tools will start to compete for the model's attention. Because
+you have to load all their schemas. And you have to budget for all their space.
+And remember, we're going to be treating context engineering in its own chapter.
+But from the conceptual videos, you've seen that context is a precious, limited
+resource that we have to manage very, very well. And packing endless amounts of
+tool schemas is not best practice. So, how do we solve this agent-tool-hungry
+problem? This black hole of tools. This tool whack-a-mole that the agent plays
+with us. Where we solve one tool problem, it opens up three more. How do we
+approach this? How do the standard analysis, the analysis in production,
+approach this? So, there are two approaches. Let me clear this. I'm sure you get the
+already. There are two approaches to that. The first approach is to have many
+specific tools. And you might want to ask yourself, isn't that the problem we're
+trying to solve? You said we shouldn't create all these bespoke tools. Then why
+are you proposing it as a solution? And that's because a bunch of analysis out
+there still use this strategy. But definitely in a very smart way. I'm going
+to be pointing out Cursor as our reference analysis for this. The Cursor IDE,
+the agent that is integrated into the Cursor IDE, has a rich tool set. A rich
+tool set for things like code indexing, semantic search across repos, symbol
+lookup, file editing, and terminal access. And that's more. It has tools that are
+purpose-built for workflows that the honest designers have observed that
+users will continue to perform. Very, very, all the common workflows. The very
+common workflows, they have tools for that. Just like some of the tools we
+defined earlier. The strength of this is precision because each tool is optimized
+for its narrow job. But it still has that problem. It still has that problem where
+the ceiling just keeps getting higher and higher for the amount of tools
+required. But Cursor solves this by providing shell access. So Cursor uses
+specific bespoke tools, then provides terminal access. Then it provides
+terminal access. So Cursor leaned on the side of precision, having their common
+workflows run by tools they can trust. By the way, this is terminal access. I don't know
+where terminals. So they have these bespoke tools so that they can run their
+common workflows in the IDE. But then they allow terminal access so that the
+agent can come up with its own tools, as we're going to be seeing later. We're
+going to be seeing how code is the meta tool for every agentic honest. But don't
+worry, don't bother to try and understand what that means. We are going to explain
+that clearly. So this is Cursor's approach. The second approach is the
+Cloud Code approach, which is few general primitives. Giving your honest a few
+general primitive tools. What Cloud Code did, and as we've seen in one of the
+conceptual videos, is to have this very small tool surface area. So they have a
+read tool. I think they capitalized the first words kind of. They have a read tool. They have an
+edit tool. They have a bash tool. They have Glob. They have Greb, and a few others.
+But very, very small in amount compared to all these specific bespoke tools that
+Cursor uses. But this guy, this guy, Bash, this is the guy that makes Cloud Code
+perform any task that it doesn't have a predefined tool for. This guy, Bash, as
+we're going to be seeing very, very soon, and we're going to be building ours too. This is
+the guy that is the escape arch for any situation where Cloud Code doesn't have
+a tool for that specific task. Any task that Cloud Code doesn't have a tool for,
+the Bash tool is going to figure it out by running a shell command. Yeah, you're
+just going to shell it out. You're going to come up with a shell code, and it's going to
+use Bash to run it, and ding-dong, task done. Now the strength of this is
+completeness. There's no ceiling. The ceiling is the ceiling of the shell, which is a
+pretty high ceiling. So basically, that ceiling is ignorable. But then the
+weakness is that the harness still has to figure out how to solve the task by
+itself. Unlike a tool, a predefined tool that you just call, and it already has defined
+workflow, here the harness has to figure it out. But it's a price we're willing to pay
+for the amount of power this type of tool gives us. Now these two solutions
+are not competing for which one is best. There are solutions in the real world,
+like we've seen Cursor and Cloud Code, that use either, and they work fine. People
+love them. People enjoy them. So if you ever find yourself building an agent in
+the future, and you think specific tools will fit this product better, it's
+fine. Go ahead with that. Do that. Cursor has been heavily successful with that.
+Cursor is the very first harness that made people happy. So yeah, that is still
+a shippable product. But in this course, we are going to be following the second
+approach. We're going to be following this approach, and it's just beautiful. You're
+going to see how beautiful this approach is. We're going to be following this
+approach, not because it wins over this guy, but because having a bash tool is
+just the best way to get over that ceiling. That tool ceiling. It basically
+just removes the ceiling. It's the best way to remove that ceiling. And it also
+matches how Cloud Code works. And you know, we are building a coding agent
+harness in this course, so this is the right way to go. Like I said, your
+project also determines the approach you go with. We are building a coding agent.
+We need a lot of autonomy when it comes to tool use and the type of operations
+that we want to perform. But if you are building a more conservative product, a
+more restrictive product, or a product where you have a few workflows, and they
+can be defined with bespoke tools, and you can have this very controlled shell
+access to just do some other things that might have not been pre-designed.
+Yeah, this still works. This still works. Very, very fine. But in this course, we're
+going to be going with this guy. Now, in the next video, we're going to be
+breaking down why we chose Bash, and how we're going to use Bash.

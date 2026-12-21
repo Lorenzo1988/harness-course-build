@@ -1,0 +1,260 @@
+I would like to welcome you to this section where we build the sandbox layer.
+I'm actually really excited about this section
+because we get to build something really, really cool.
+Very, very cool. I really enjoyed what was
+built in this section when I was working on it,
+and I hope you do too.
+It's pretty awesome.
+Now, so far, we've been running our code.
+We did the execution layer in the last section,
+and we've been running our code directly on our host machine.
+We've been running it directly on our system.
+Now, that is very okay for learning.
+You are the developer. Since you are the developer,
+you know what you are doing, you know what you are asking the agent to do,
+and you are comfortable with the consequences.
+But if you are shipping this harness as a product,
+let's say for teammates, for customers, for open source users,
+some things will break.
+Some things would break,
+and no amount of prompt tuning or tool adding is going to fix that.
+Now, let's look at those three things.
+First is security pollution.
+You have security pollution,
+and what this means is that every session will leave traces on the host.
+Everybody that runs the agent, every session of the agent
+that runs is going to leave traces on the host.
+Second, you're going to hit concurrency limits.
+Yeah, you're going to hit concurrency limits
+because one machine can only host one agent at a time reliably.
+So, running multiple instances of this agent on your system,
+you're going to hit resource limits pretty quick.
+Third is replicability,
+and what this means is that no two users' machines are the same.
+So, you cannot trust your agents to behave the same way.
+If I run it on my system because of my environment,
+I probably will get a different result
+based on dependencies I have installed,
+the current state of my file system,
+some network policies I have configured,
+some permissions I have configured.
+I will most likely get a different experience from you
+with different permissions set up, different network policies,
+and a different set of dependencies installed.
+These type of issues don't really show up
+when you're just running it as you're doing right now,
+letting the scores go into the code and running it on your system.
+They don't show up, but once you try to move your harness
+that you've built out of your system
+and to another person's hands, those issues start to crystallize.
+You start to see all those limits.
+You start to see all those unexpected behaviors,
+and we need to prevent this,
+which is basically what the sandbox layer is all about.
+But let us look at some of the issues in more detail
+to further make a case for why we need a sandbox,
+why we need to run our code in a sandbox.
+And the first is going to be the security issue.
+Let's look at the security issue.
+Security pollution. Security pollution.
+And you've kind of already seen this.
+You've seen it in our previous task,
+which is the data processing task.
+We install or we run pip install pandas.
+Run this command, pip install pandas.
+Now, the pandas package is not going to land
+in some abstract agent environment.
+It's going to land directly in your host's Python environment.
+Yeah, it's going to land directly in your host's Python environment,
+which means that if you are on your system's global Python environment,
+pandas is now part of that global environment.
+It is already installed at system level for every project you touch.
+Also, if you're in a virtual environment,
+yeah, pandas is now part of that virtual environment,
+whether you want it or not.
+Now, this wasn't an issue with the demo that we ran
+because the impact was really nothing.
+We actually needed it, and it's fine.
+Global environment or virtual environment, that's fine.
+But when you start to scale this pattern up,
+you start to see the following issues.
+First, every package that the agent installs to solve one task
+will stay after the task completes.
+Let me put that down. Every package that the agent installs
+to solve one task will stay after the task completes.
+It will be present from session to session,
+and that is not something we desire with our agent. It's not clean.
+Or let's say the agent runs something like crawl.
+Let's say our agent runs crawl and save the download to the workspace
+or wherever it chose to save it to.
+That downloaded file is going to linger around.
+It's going to linger around, and who knows?
+It might contain sensitive data or just starts to pile up as junk
+because you most likely forget that it's there.
+It will just start piling up as junk and eating up your storage.
+So leftover files pile up in storage
+because you most likely forget them,
+and they may contain sensitive data
+that you would just unintentionally expose
+to another process or another user.
+Let's say you downloaded something like pass keys.
+Yeah, that is up for grabs for any other person that comes,
+and if they have malicious intent,
+that's not going to be a good story.
+Also, and I've mentioned this
+when we implemented our code execution layer,
+when an agent runs a script,
+while the agent's operations itself,
+file operations mostly, may be scoped to your workspace,
+the script is currently running with full user permissions.
+It is running with full user permissions.
+Anything you can do on your system, that bash tool can do it.
+So, for example, let's say it changes something on your system,
+especially outside the workspace.
+That change is going to be persisted,
+and there's often no way to trace it.
+You probably don't have logs set up
+or any type of audit tool or any type of trace data.
+You don't have instrumentation set up to track it.
+So this ends up being a serious vulnerability in your system.
+Your bash tool has full user permissions,
+and with this type of problems in place,
+you can't trust that the agent that is running
+is going to leave your system in a known state.
+You can't predict the state
+that the agent is going to leave your system.
+For example, you can just discover a week later
+that Pandas is now installed system-wide,
+or like, where did this come from?
+When did this happen? When did I do this?
+You start dealing with the leftovers of an autonomous agent,
+and you don't even know when it happened or why it happened.
+Also, you won't be able to experiment freely.
+You can't say, let me try this task,
+because then you start asking, oh, what did it install?
+Where did it install it?
+And that friction inhibits experimentation.
+So security pollution is a serious issue
+when it comes to running code directly on your system,
+and that is one of the problems
+that our sandbox layer is going to help us solve.
+Let's also look at the issue of concurrency and scale.
+Concurrency and scale.
+When you have an agent product at scale,
+that product would need to run many instances
+of your agent concurrently.
+So a team of 30 engineers definitely
+or potentially means 30 concurrent sessions.
+And if you have a public-facing product,
+that is like potentially thousands of sessions.
+And this type of situation
+already breaks the local execution strategy
+that we have in place in so many ways.
+First, you can't say you want to run
+like 30 agents on one machine.
+Yeah, you can't just say that,
+because their file operations will collide.
+Your workspace is a single part,
+so their file operations will definitely collide.
+Their pip installs is going to fight
+for the same Python environment.
+So much clashes, so many clashes.
+And also, their Git, you don't even want to get started
+with their Git operations.
+That is just going to tangle everywhere.
+They're going to end up clashing with each other's repos.
+So that is the first type of frustration
+you will start to face almost immediately.
+Secondly, you can't isolate each agent session.
+You can't isolate them.
+Even if each one of them had their own workspace,
+you dedicate different directories to each one of them,
+they all still share the same operating system.
+They still share the same path variable,
+and they are still the same running process.
+So one agent's mistake can simply
+just silence another agent session.
+For a standard harness, we need proper isolation.
+Also, when you have multiple agent sessions
+running on the same machine, you can't reset them.
+When a session finishes, ideally,
+you expect the environment to go back
+to a known clean state,
+so that the next session is going to start afresh.
+But when you're using a shared host,
+like we're doing right now, you can't reset the system.
+You can either just leave the mess it made
+and hope that nothing goes wrong,
+or reinstall the old machine.
+And I don't think anyone is looking forward to doing that.
+So that's another problem with scale and concurrency.
+You can't reset your agent's environment.
+Also, you can't template them.
+You can't template your environment.
+Your machine has Python 3.11, Node 20, Git 2.4 something,
+and some other 87 packages that you've accumulated.
+Another user's machine that you moved your harness to,
+if your harness code is working fine,
+so you give them your harness code,
+they probably just clone it from GitHub.
+But their own system has Python 3.9,
+Node 16, and three installed packages.
+And before you know it,
+the agent that works fine on your own machine
+might not work well on theirs.
+And sometimes, some things that the agent can do
+on their own machine would not be possible on yours.
+These are product problems.
+They are problems that arise
+when you want to start shipping your harness
+as a usable product.
+A single user running an agent on their machine
+doesn't have to deal with all this.
+But the moment the agent becomes a service,
+all these type of issues appear.
+Now, the common thing and good news about all these issues
+is that it's all an environment problem.
+It's all an environment problem.
+All these issues land on the same word, the environment.
+Security pollution happens because the agent's actions
+modify the host environment,
+or the host environment is not predictable.
+And you run into scale problems
+because you can't easily give each concurrent agent
+its own environment.
+The fix we're going to implement
+is to ensure that we give each agent
+an environment of its own.
+And these are the things that the environment is going to do.
+First, the environment must always start from a known state.
+It must always start from a known state,
+and that would solve our pollution problem.
+We must always get the same state
+at the beginning of every session.
+The same file system, the same installed packages,
+the same system utilities, everything has to be the same
+for every agentic session that we start.
+Two, it has to be disposable.
+That's to be disposable.
+So once we are done with an environment,
+once we're done with a session, we can throw it away.
+By the time we start a new session, yeah, it's there.
+It's in a predictable state.
+So that solves the reset problem.
+Also, we should be able to replicate it.
+Should be able to replicate it.
+We should be able to define
+what the standard environment should look like
+so that any time we start our RNS,
+we know the environment we're starting with.
+We know the state of the environment we're starting with.
+So it should be replicated,
+and that solves the templating problem.
+Also, we should be able to spawn it multiple times.
+We should be able to spawn it multiple times.
+So we can have like five instances of each running on a system,
+can have seven instances of each running on a system,
+and that will help us solve our concurrency problem.
+So this is what our solution is going to be bringing on board.
+And from the next video,
+we're going to start building out the sandbox layer.

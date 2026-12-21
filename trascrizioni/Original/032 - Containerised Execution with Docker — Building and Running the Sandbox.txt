@@ -1,0 +1,411 @@
+So now we're going to be building the cool stuff and this lesson would kind of
+be long but don't worry it's going to be fun throughout. It's going to be fun
+throughout. We're going to be building a containerization system for our Harness
+that will enable us run our bash commands inside a safe container and as
+some of you may have guessed we're going to be using Docker. Yeah we're going to be
+using Docker. It's the most popular containerization tool out there and in
+this lesson we're going to be building a sandbox class that will manage our
+Docker containers lifecycle. Once we have this in place we're going to replace the
+host executing bash tool with a containerized bash tool. Yeah that is
+super super fun where we take our bash tool away from our host so it doesn't
+pollute our host, it doesn't contaminate our host, it doesn't run dangerous
+commands on our host and we make it run all its commands inside the Docker
+container. It runs everything inside the Docker container, our threat surface is
+bounded, we can experiment and we can clean up easily. Super awesome and this
+time also any package that we install is going to be installed inside the
+container and not in our own Python environment and once we're done with the
+container we can simply dispose it and spin it up again in the same state. Now
+do note your file system tools, your git tools, your memory they will still operate
+on the system. They will still operate on the system so you're still going to see
+your entire code, you're still going to get your full git history on your system and
+also memory will be preserved on the system. Now before we build out this
+sandbox class and the whole containerization infrastructure we need
+to align on some design decisions. Yeah we need to align on some design
+decisions. The first thing is that we are going to be using session scoped
+containers and not running containers par command. Yeah we're going to be using
+session scoped containers and not running containers par command. Now what
+does this mean? What does this mean? What is a par command container? Now if we
+say we want to run containers par command that means for every bash call
+that we make we want to spin up a new container and after that bash call is
+done we would tear down the container. Now hold on I know you already have like
+several thoughts about that. Par session containers or session scoped containers
+means that when we start up a harness session a new agent session we spin up a
+container and everything we run every bash operation that we run runs inside
+that container for that session and when the session ends whether we type exit or
+quit or we even just crash out of the whole thing probably with a ctrl C or
+maybe your laptop crashes we tear down the container. We tear down the container.
+Now in your mind I want you to pick which one you think is best. It's going
+to give you a few seconds to pick which one is best. Okay got it good. For this
+lesson however we are going to be using session scoped. We're going to be using
+session scoped because sorry this doesn't sound practical. This doesn't sound
+practical. Now while par command might sound like it is it offers the best
+isolation like every command runs inside its own container and once that
+command is done everything is cleaned up every command is scoped every command is
+isolated. It's not practical at all. It's not practical because the environment is
+going to be built for every command. It's going to be built for every command and we are in a
+single session or even in a single operation we get to run several commands.
+We can run like five different bash commands in a single
+operation. Do you want to spin up a docker container for each one of them? I
+don't think so. Also it won't carry over previously installed packages for a
+particular session. So let's say you want to write a data processing script and
+install pandas. You install pandas for one command and in the next command you need
+to run a script. The script needs pandas. That pandas will not carry over. That
+pandas is not going to carry over. The first step install pandas inside the
+container. Exited. The container got turned down. Then you want to run the script that
+you wrote which also needs pandas but you have to go back and install pandas
+again. It doesn't make any sense. So your packages are not going to carry over in
+the session and honestly it is going to be too slow. It's going to be too slow
+because you have to always spin up containers. Containers have a code start.
+No matter how fast it can be when you've built your image and everything they
+still have that code start on the first time they come up. So yeah we're sticking
+with session scoped. We get session scoped. We get to execute all our bash
+commands in a running container for a particular session and when we're done
+with that session we tear it down. With the session scoped all our installs, our
+temp files, our environment variables they persist within a session and after
+that session they are free to disappear. No problem. The next decision is that
+we are going to bind mount the workspace. Yeah we're going to bind mount it
+because the workspace directory we need to be able to access it on our system
+and also inside the container. Yeah we need to be able to access it on our
+system so that the file system tools, the git tools can work and also we can
+inspect it. You want to see your code right? You don't want your code to just
+exist in a container and you don't have access to it. Also we want to have
+access to it in the container. The same copy in a container for the bash tool to
+run and bind mount is what is going to make this work because with bind mount
+our workspace folder on the host would appear as the same workspace folder
+inside the container and all edits are synchronized. All the edits are
+synchronized. So if we edit from one side they are immediately visible from
+the other meaning that if we edit our file inside the host it's going to be
+immediately replicated inside the same folder inside the container and vice
+versa. If we edit inside the container it's also going to be visible inside our
+host. So that's what bind mount helps us to do. Live copies on both sides which is
+just perfect. Every single time our host will have access to all the workspace
+files and their updates in real time and the container is going to have the same
+live copy for bash commands to run on. However installs are going to remain
+inside the container. They're not going to come into our workspace which is one
+of the problems we're trying to solve. So installs will be scoped to the container
+itself. It won't come to the host workspace. The next design decision by
+the way let me put design decision here. Let's say design decisions. So we know
+what we're talking about. Good. So the next design decision is that we would
+have orphan clean up on startup. We're going to clean up orphan containers on
+startup. Now when you exit normally let's say you type exit or type quit. The
+harness is going to return cleanly and in our code we're going to add a trigger
+that is going to tear down the container. So everything is clean. The container
+gets removed from our docker environment. But what if you press
+something like ctrl C or a process run that triggers a seek kill or you
+experience a power loss or the Python process got killed by the operating
+system and all that. Instances like that are going to leave the container still
+running. The container is going to continue to run. With add exits containers
+are still going to be running because such exits did not trigger the cleanup
+code that we wrote. Now to fix this what we're going to do is that before a new
+container starts up we first scan. We scan around for any lingering container
+from our previous sessions. To do this scan to make this scan possible we're
+going to be adding prefixes to our containers so that we can recognize them
+yeah oh these containers came from the harness. So we scan them and automatically
+remove them. Before we even start a new container we scan the old we scan any
+orphan ones any lingering containers in our system. Remove them then we start the
+new one. So we perform cleanup automatically on startup and on exit. So
+we now have two boundaries for our cleanup. On startup we look for orphan
+containers we clean them up. On exit our current container we clean it up and
+this is just amazing because it helps us to implement a self-heal pattern inside
+our harness which is very very good in production systems. Now there's one
+trade-off though which is part of one of the things that we mentioned and this is
+that the trade-off is that only one agent session can run at a time on the
+machine because the cleanup is going to kill any legitimate harness container so
+you can't have multiple running on a single machine. So if you want multiple
+containers running on a single machine you have to implement a different
+strategy to clean up the one that came from the session that crashed. This is
+fine for this course because we're just going to be running one agent per session
+but if you want multiple containers for multiple agent runs from multiple users
+to run on the same machine then don't do this don't do this type of cleanup that
+we're going to be doing in this lesson. However look for a different strategy to
+recognize such kind of orphan containers clean them up and make sure
+that the ones that are running concurrently for active sessions are not
+being cleaned up in the process. So that's another thing. The next design
+decision and that's just for this video I don't even know whether to call it a
+design decision but I like you to know why we are taking certain steps so that
+when you see it in code it is more understandable you know the why. And that
+is the fact that we're going to be using a placeholder image for now. For now we're
+just going to pull a placeholder image from the Docker registry and we're just
+going to use that for now. Later video we're going to build out our own Docker
+file where we're going to build up our own image but for now we're just going
+to use a premade one and what we're going to be using is the Python 3.11
+slim image. Yeah Python 3.11 slim that's the one that we're going to be
+using for now. This is enough to test our sandbox mechanism. We're going to be
+sticking with Python only tasks for the test but once we build up our proper
+Docker file we can run Node or any type of language that we want. This image is
+also going to be something we're going to put in our config file and you can
+always swap it whenever you want. Also another design decision is about how we
+wire our sandbox into our agent. How do we wire our sandbox into our agent? Now
+we have a challenge. The bash tool is imported at module load. Once you load
+the bash module, the bash tool is imported but the sandbox is created at
+runtime and the bash tool needs to know the sandbox to use. So how would the bash
+tool which is already loaded at module load be able to get a sandbox that is
+created at runtime? How do we fix that? Now the solution is that we're going to
+have a module level variable inside our bash tool. We're going to call it
+bash1.sandbox. We're going to have this variable. So what would then happen is that we
+are also going to create a function called setSandbox inside our bash tool.
+SetSandbox. So the agent is going to have access to this tool. Our agent rather is
+going to have access to this tool. So whenever it spins up a sandbox it will
+just pass it to the bash tool using this function and the bash tool will set this
+variable. We need to set this variable. Oh yeah this is the sandbox for you to
+use. So that anytime the bash tool wants to then invoke a sandbox it gets to use
+the sandbox that the agent created. So that's basically the strategy for us to
+wire our sandbox into our agent. Now enough talk. It's now time to build. Like
+I said this will most likely be one of the longest lessons in this section and
+probably in the whole course. It's now time to build. Now the first thing you need to do
+we're using Docker. The first thing we need to do is to make sure that we have
+Docker up and running. You need to make sure that you have Docker up and running. First you have to make
+sure you have Docker installed. That's a prerequisite. So make sure that you have
+Docker installed. If you're on Windows or Mac just install the Docker desktop
+application. That is the easiest way for you to get Docker running. Just install
+Docker desktop. If you're on Linux however you have to install the binary and next
+we need to verify that Docker is available on this machine. So let's
+verify for this machine. I'm going to pull up the command line. Let us run
+docker-version. So it tells us our Docker version is 29.1.3. Yours will most likely be
+different. Let's run docker ps. So as you can see it says cannot connect to the
+docker daemon. Is docker daemon running? This one doesn't tell us whether docker is
+running. This guy does and currently is telling me that it is not running on
+this system. Meaning that I don't have docker desktop on. So let's get docker up
+and running. Just going to go here. Yeah already type docker. Double click it. And as you
+can see we now have the docker desktop app running. So for now we can pull this
+to the side. Now if I run docker ps. Good. We have docker running. We have no running
+containers at the moment so it's not displaying anything on this table. But at
+least we know we can proceed. So make sure that you have docker running before
+you proceed. That's the prerequisite. Now the next thing we're going to do. We need
+to install the docker SDK so that we can be able to work with docker through
+Python. We need to install docker Python SDK. So to do that it's going to
+requirements.txt to keep things constant. And I'm going to add one line.
+Going to add one line for docker dependency. I'll say give me docker
+greater than or equal to 7.0. So that's good. Once we have that in place let's
+install it by once again running pip install-r requirements.txt. Hit enter to
+get our docker package in. Always make sure that you're in your virtual
+environment by the way. Very very important. So that is installed. Let's
+clear. The next thing we're going to do is to bring our sandbox configurations
+into our config file. We have some configurations for sandbox things like
+the sandbox image, the workspace paths that it should use inside a sandbox, the
+startup time and the rest. So let's go to harness-config.py. Conclude out of this.
+I'm just going to scroll to the bottom and bring in the sandbox configuration
+constants. Good good. Here we have sandbox image which is a Python 3.11
+slim that I talked about. The workspace that is going to be maintained. We're
+already using slash workspace on our system so wanted to also use slash
+workspace inside the container. Then startup time which is how long we need
+to wait for the container to reach the running state after creation. If docker
+takes longer than this then something is definitely wrong. An image is not yet
+pulled, the daemon is slow and all that. But I would just add 30 seconds.
+And also the prefix. The prefix that we're going to be using to recognize the
+containers that come from our harness. That will be agent-harness-. So any
+container that has agent-harness- that is the one that we're going to know
+came from our harness running. And we're also going to be using it to do the
+cleanup of offhand containers. So that's good. Now that we have the configuration
+and we have our package installed, our docker SDK installed, let us create our
+sandbox package. Let's create our sandbox package. Going in the similar convention
+that we've been going for each layer, we are going to be creating a sandbox
+folder. sandbox folder for our sandbox layer. That's good. And inside here, inside this
+folder which is created inside the harness, I'm going to create docker
+underscore sandbox.py. Now I've created these as sandbox.py but I added
+docker because just in case you have another sandbox or other containerization
+tool you want to introduce, you can definitely create your own file. So this
+is specific to docker which for us is the default. So we create this and we're
+going to bring in all the code. All the code.182 lines for us to walk through.
+Let us see what we have here. So first I'm going to talk about this shell code
+because it's outside of the class. And what it basically does is that it just
+takes any command and it quotes it into a safe string that can run. So quote a
+string for save interpolation into a shell command. So use single quotes for
+it and make sure that we escape all the single quotes inside the string itself
+by adding escape sequences. So it's just a way to clean up any command that is
+going into our shell to make sure that they run fine. So let's go up. Yeah
+sandbox, the docker container wrapper, managing his lifecycle for the harness
+and all that. It's good. Let's scroll down. We bring in UUID for our container
+naming, the docker SDK and some errors that we want to catch. Then from the
+harness file system tools, we bring workspace. From the harness configuration
+we bring our sandbox image, we bring our sandbox workspace part, the sandbox
+startup time, the sandbox container prefix and also we bring our bash timeout
+because we still need to apply that timeout to the operation that is
+running inside the container. Then we create a sandbox file which is going to
+have three main functions. Start, which is going to clean up orphans from prior
+sessions and create and start a fresh container and also bind our workspace.
+Then we have the execute command which is the one that is going to be running
+the shell command inside our container and it's going to return a combined
+output and also the exit code. Then we have stop which is going to stop the
+container and also remove the container. So yeah some context manager stuff that
+we'll see later. So once we initialize, we initialize our client and we also
+initialize our container name. So we get our docker client from our docker SDK
+and we also get our or rather we also create our container name. We use the
+sandbox container suffix with the UUID and we get the first eight characters of
+the UUID. So that's good. Container, we also initialize our container handle
+itself. For now it is none. That's inside the init function. It is none. We're going to be
+populating that later. Then start. When we start, the first thing is we want to
+clean orphan containers. So that is implemented somewhere down. See. Okay.
+That's implemented here. So it's clean orphan containers and how do we do that?
+We basically list all the containers that contain this prefix and for all
+those containers, we loop over them and remove them. Loop over the orphans and
+we remove them. So that's how we do that. So that's the first thing we do in our
+start function. Then scroll down. Then we initialize a container. We give it our
+sandbox image as the image to be used to create a container. We give it a
+container name that we created using our prefix and UUID. We run sleep infinity
+because if there's no running process inside the container, the container is
+going to exit. We detach it from the user session because we don't want to
+interact with it. We set it to true to make our container believe that it is
+running inside a terminal window. Our working directory is the one that we set
+for our sandbox. The one that we set in config which we also mirror to what we
+have in our system and for the volume, this is where the bind happens. This is where the
+bind happens. So our workspace, we are binding it to the sandbox workspace
+which is also the same path for slash workspace and we use bind which is a
+bind mount and we give it read and write access. So that's good. We set up our
+container and we run it. We wait for it to enter a running state and yeah this is
+what is going to start up our container. So that starts up
+the container. Then this next command executes a command inside the container.
+So now our container will set it up with all the required configuration and now
+we can execute a command. So we're taking a command and we're taking the command
+first we check if the container is running. If not, we just say that yeah we
+don't have any container to execute in. There's no container to execute in. Then we wrap
+our actual command inside this wrap variable. What we're basically doing is
+passing the bash timeout to this command that is about to run. So that we just
+natively use the timeout for bash and not Python. It says wrap the command in
+timeout so the container's own timeout utility handles it. That way the container
+itself kills a hung process and not Python. So the container is going to
+handle that timeout by itself and we just pass the command to bash and use
+that shellcode function that helps us to make sure that we are running the
+command with a safe string. So once we get that we call exec run on the
+container and pass it a wrapped command and tell it to operate inside our sandbox
+workspace. Then once we have those we get the exit code from the results. We also
+get the standard out bytes from the result and also the standard error. For
+those we decode them into strings and return the exit code, the standard out
+and the standard error. So that's the execute method. Then we have stop. We have
+stop and what stop does is that if there's no container it just returns but
+if there is a container it stops it in five seconds. If not it just passes
+because we eventually remove it so we just remove the container itself even if
+it doesn't stop we remove it and if this doesn't run then that means the
+container is already gone somehow so we're good. And it returns, it cleans up our
+container, it sets it back to none so that it doesn't continue to reference
+the container that has already been removed. So we have that, we've already
+looked at clean off hands, wait for running, wait for running, it just
+basically checks that our container is in the running state because that's the
+state we need to have it before we can execute commands in it. So that's what
+this function is basically doing. It's blocking till our container is in a
+running state. That's basically what it's doing. So it is incrementing the time
+till this is in a running state then it can exit this loop. So that's wait for
+running. What else? Oh then we have these enter and exit class functions that just
+helps us to use this class inside a context manager so that we can perform
+these cleanups. So once it enters it runs self start, when it exits it runs self
+does stop. So start the container, clean up off hands, stop the container and
+remove it. So that's everything inside this very elaborate class and now we can
+proceed. Let us open our file explorer once again and get rid of this. We need
+an init file inside the sandbox so let us create that and let's just import the
+package so that we don't have to reference it directly. We can just
+reference it at sandbox. So that's all good. The next thing we need to do is to
+modify our bash tool so that I can use our sandbox. To modify the bash tool to use
+sandbox. So let's go to tools and go to bash.py. Inside here the first thing we
+want to do is to import our sandbox. So I'm going to say from hannes.sandbox
+now sandbox import sandbox. That's neat. Let's put this to the side. So import our
+sandbox and the next thing we will do is to create that underscore sandbox
+variable and also the set sandbox function. Remember when we talked about
+wiring this sandbox into our bash tool we talked about the sequence with which
+they appear when the hannes is running. The bash tool is loaded first. The sandbox
+runs after but the bash tool needs the sandbox so we need a way to get the
+sandbox into the bash tool and we said we're going to introduce these two items
+and just bring them below our imports. So these two items. So we have the module
+level variable. The sandbox is going to be our sandbox reference and this is
+going to be the function that is going to set the sandbox when the agent starts
+up. Now for the bash tool to actually use the container itself and stop using
+our environment. Let's go into the tool implementation. Scroll down and what we
+need to do is that we need to change this from running the command inside our
+subprocess to running it in the sandbox. That's basically what we need to do.
+Instead of subprocess.run we now have to do sandbox.execute. So let us do that.
+I'm just going to copy everything or replace everything rather from the
+policy. Put in a comment. Place it down. Down till we get to the output. We get to the
+output and paste that. Good good good. Let's see what we're doing here. So the
+the policy check remains the same. Nothing really changes there. Just remains the
+same. But if we go down, we first check if we have a sandbox. If we don't then it's
+going to give us this bash error. It says sandbox not initialized. This is a
+honest bug. Agent.py should have called set sandbox at startup. But if we have a
+sandbox then we execute our command with sandbox.execute. So as you can see we
+are not using the subprocess anymore. We're just calling sandbox.execute.
+It takes in our command and returns the exit code, standard out and standard error. We
+use our combine output function that we already familiar with to combine our
+standard out and standard error. And then return our output if the exit code is
+zero. If it is not zero we will definitely print this error which we've
+been doing before. So that sets up everything. It sets up the sandbox inside
+the bash tool. Now let us give this new bash tool that runs a sandbox to our
+agent. Let's give it to our agent. To do that let's go to agent.py.
+Okay. Go to agent.py and here the first thing we're going to do is to
+bring our sandbox class and also bring set sandbox. So just going to go under
+the imports and say from harness sandbox import sandbox sandbox. It's good. Then
+we'll say from harness.tools.bash. There we then get the set sandbox method. So
+get those two. It's all good. And to use them let's go to our run function. Just
+going to jump to run. Okay. Run function and the first thing we're going to do in
+our run function just after the doc string is to initialize our sandbox.
+Get our sandbox ready. Initialize our sandbox. We call sandbox.start and we
+set the sandbox. Those are the very first important steps. Then once we do that the
+only thing we need to do next is to wrap every other thing. Every other thing from
+here down into a try finally block. Into a try finally block. So what I'm going to
+do and you have to do this cleanly. Come here and say try. Let's add try. Okay.
+Then I'm going to go down after everything. Where's the try line? I'm going to
+follow this try line. Down after everything and add a finally block. Yeah.
+I'm going to add a finally block here. Let's say finally. Try finally. Going to
+add the block of code for the finally operation. Let's go here and basically what
+we're doing here is just saying stop in sandbox. Then we stop the sandbox and we
+print sandbox stop. So we do that but we still need to push everything inside this
+try finally block. We need to push it inside. We actually need to push it
+inside. So go to select from under try. Go down for hit finally. Okay. I'm just
+going to do command right bracket and I will push everything in. Everything
+actually stays the same. The only thing we added is this finally block. That's the
+only logic we added and we make sure that everything with our loop is moved
+into this try block. So it tries it and the finally just does clean up when that
+process exits. When we exit with quit or any of the return conditions it will just
+exit cleanly by using finally to clean up the container that is running.
+We don't need to do any further thing inside of our react loop because the
+bash tool already takes care of that and our react loop knows how to use the bash
+tool. So yeah that's been a lot of code. Now it's time for where the rubber meets
+the road. Time to test. Time to test. So let us bring our harness back up. We'll say
+python-m harness.agent. Bring it up. Now the first run of this will take a
+while. It will take a while because it needs to pull that Python 3.11 slim image. It needs to
+pull it except for some reason you already have it on your system. Yeah it
+might be possible that you already have it as an image on your system but
+we don't have it so it will take a while to pull it but once you have it it is
+cached so subsequent running of the agent it's not going to take this long.
+But for now I'm going to hit enter and it's going to pull that image and use it
+to set up our container. It's telling me to allow some things so allow which is
+also some permissions that you might face and you need to allow and now as
+you can see the agent is ready. The agent is ready. That means our container is up
+but we're not just going to take that at face value. Let us actually see if our
+container is running. To do that you need to pull up docker desktop. You pull up
+docker desktop and if you look at here we now have agent harness 1 running. This
+is the container ID. How interesting is that? How amazing is that? If we look at our
+images we see that we now have that Python 3.11 slim so that's just pretty
+cool. That was pretty cool. We have our container running beautifully. Now let us
+try to run commands inside our container. Let us see if commands are now running
+inside the container. So first I will say run hostname to see what machine you're
+on. Let it tell us what machine it's on and it says the hostname of the machine
+is 81206 a e 2 c 397 and I think this is the same ID with the container
+ID. Let's check. C 397. C 397. Awesome. Yeah it's the same thing. So we are now
+inside our container. Let us see what packages are installed. Check what Python
+or let's look at Python version first. Python version and packages together.
+What version and packages are available? Let's see and it tells me the Python
+version is 3.1116. Yeah 3.1116 and if you notice here we are using 3.11.6.
+This is our actual environment but this is our container environment. Different
+Python versions. As you can see installed packages, we have packaging, we have pip,
+we have setup tools and we have wheel. And it even gives us a note that a new
+release of pip is available and it's advising us to upgrade it. We are just
+going to ignore that but you can see it has just few packages installed. If I
+open a different terminal that opens definitely on my machine and I run
+something like pip list. Oh sorry. Click that. I run something like pip list. You
+see all what I have on this machine. All what I have on this machine. Way way more
+than what was in the container. Another proof that we're now running inside a
+container. I told you this lesson is cool. That is very very cool. Yeah let us
+let us ask it for something again. Let's ask it to do something inside our
+sandbox. We say write a file called sandbox test.txt containing hello world
+from inside using bash. This is going to help us to test that mount to see that if it
+actually writes a file inside the container we'll also be able to see it
+in our workspace. Let's give it this. And it tells us the file sandbox test.txt
+has been created containing the text hello world from inside. Let us check our
+workspace and beautiful sandbox test.txt containing the text hello world from
+inside. Beautiful beautiful. Lastly let us verify that the container cleans up after
+itself or the harness cleans up the container. I'm going to say quit. I'm going to
+quit. As you can see it tells me stopping sandbox. Goodbye stopping sandbox and
+sandbox stopped. Sandbox stopped. Now if I clear this and run docker ps you see
+we no longer have a running container. We no longer have that running container. If
+I go to docker it's gone. The container is gone. Amazing. We have been able to set
+up a sandbox for all our bash operations to run. They now run safe in a docker
+container freeing up our system from any type of vulnerability that comes from
+running bash commands within our harness.

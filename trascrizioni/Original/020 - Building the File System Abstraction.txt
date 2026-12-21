@@ -1,0 +1,596 @@
+So, in this video, we are going to start building our file system layer for our Harness.
+And we're going to be doing three major things, three major important things.
+This video is all about building that file system layer
+and making sure that we can read and write files,
+and also delete files, all file system operations.
+So, we're going to be achieving that by doing these three major things.
+First, we're going to create a tool registry, a tool registry.
+Now, we're going to be creating a tool module.
+This is the place where we're going to be having the tool module.
+So, we're going to be creating that folder and creating it as a module.
+So, we're going to be creating a tool module,
+and we'll have a tool registry inside that tool module.
+Now, the tool registry is not peculiar to only the file system tools.
+It's for every type of tool.
+It's basically our infrastructure for managing tools and tool calls.
+So, the first thing our tool registry is going to do
+is that it's going to hold tool implementations.
+Also, it is going to be able to generate OpenAI tool schemas.
+As you all know, in tool calling, you have to have a schema.
+Using the OpenAI format, that is what communicates the tool description
+and capabilities and its arguments to the model.
+So, we want to automatically generate that.
+We don't want to have to write a schema for every single tool that we create.
+So, we just want to write a tool function
+and have this registry automatically generate a schema for us.
+Also, it's going to be helping us dispatch tools.
+It's going to be helping us dispatch our tools.
+So, it's going to take an incoming tool call,
+and it's going to be responsible for calling that tool
+and also passing the result.
+So, basically, that's what our tool registry is going to do.
+It's going to hold all tools.
+It's going to hold all tools so we can expose all our tools
+or a subset of our tools from the tool registry to our model.
+It's also going to be generating our OpenAI tool schemas
+for our model to have the standard knowledge of our tools
+and also help us dispatch tools.
+So, we have that.
+We then create the file system tools themselves.
+We create the file system tools.
+Inside that submodule, we're going to be scoping our workspace.
+We don't want our agent to be operating with our full environment,
+with our full system environment.
+We want to scope all its operations to a specific folder.
+So, we're going to be scoping our workspace.
+Also, we're going to be having the file system tools themselves.
+That is your read, write, update, and delete.
+Then we're going to be integrating this file system into our harness.
+Yeah, we're going to be integrating it into our harness.
+We're going to be making our agent tool aware
+so it will be able to call tools.
+And we're also going to be updating our system prompt
+to inform our model that we now have these file system tools.
+So, enough theory.
+Let us start coding.
+Now, back in VS Code, let me close out the system prompt.
+The first thing we're going to do is to create our registry.
+We need to create our registry.
+So, I'm going to go into the harness folder,
+and I'm going to create a tools folder.
+That is where our tools module is going to live.
+So, create a tools folder.
+And inside this tools folder,
+we're going to be creating our registry module,
+or should I call it a submodule?
+Create our registry submodule. It's good.
+So, inside harness, we have tools.
+Inside tools, we have registry.py.
+So, that's going to be our registry submodule.
+Now, I will then grab the code for this and drop it here.
+This entire code for our registry.
+And we're going to be going through this.
+And by the way, you can find it on the branch of this lesson.
+So, you can find it on the branch of this lesson.
+This lesson is 0302.
+So, you can find it on the 0302 branch. So, grab it.
+We'll paste it in here.
+Let's put this aside, and let's go through this.
+So, first thing we import some dependencies.
+Here it says, to registry, stores tools,
+generates schemas, and dispatches calls.
+So, we bring data classes from data class.
+We bring any and callable from the typing library.
+We bring type adapter,
+which is going to be helping us with our schema generation.
+We bring it from Bidantic, and we bring in inspect.
+So, we bring those in, and we create a data class called tool.
+This is going to be the shape of our tool.
+Every tool needs a name, a description, a function,
+which is actually what is going to be performing the tool operation.
+And this is that schema that we'll be generating automatically.
+So, basically, just define this as the properties for our tool class.
+Then, we create the tool registry itself,
+the tool registry class.
+It holds tools, exposes their schemas,
+dispatches incoming calls.
+So, here we have the init function,
+and what the init function basically does
+is that it creates this private tools property,
+which is basically a dictionary of all tools.
+Their names are strings, which are the keys,
+and the tool itself is the value for each parameter.
+So, we have every tool with their name,
+and the tool itself has the value
+for the key value pairs that are going to be in this dictionary.
+So, this is where our tools are going to live.
+Then, we have the register method,
+which basically takes a tool and adds it to that tool list.
+It uses the name to add the tool to the tool list.
+Then, we have get schemas,
+and what this does is that it returns a list of all the tool schemas,
+because we just want to give our model all that at once.
+So, we need to get all the tool schemas.
+So, what this does is that it uses list comprehension to basically,
+or should I say dictionary comprehension?
+Basically, they're the same anyway.
+So, it uses that to loop over the tools,
+gets their values,
+and for each of them,
+it sets type equals function,
+which is how you define a tool schema.
+Then, the function itself,
+it simply gives us the name of the function, which is .name,
+that's going by this tool definition name.
+The description is t.description,
+and the schema is t.schema,
+which is where the parameters are going to live.
+So, this just gets us all our schemas all at once,
+so that we can pass it to our model,
+and our model can be aware of them.
+Then, we have the dispatch function,
+or dispatch method, rather,
+and this method, it takes in the name of the function,
+or the name of the tool,
+and a dictionary of arguments.
+A dictionary of arguments.
+This is the argument that the model returns
+when it returns the tool call object.
+So, it returns this dictionary of arguments.
+So, first, we check if we have this tool
+in our list of tools.
+If not, we'll say, yeah, unknown tool.
+By the way, as you can see,
+I put a bunch of comments here for you
+to understand what all this is doing.
+Then, we dispatch the tool in a try-exit block.
+So, we say tools, we get the name of the tool,
+and we call function, and we're passing the argument.
+We're passing all the arguments.
+This is the function parameter here for our tool,
+which is a callable.
+So, we call that on our arguments,
+and we return the stringified result.
+If we get an error, we simply pass the error back,
+which is basically going to be returned back to the model,
+so that the model can report it cleanly.
+So, that's all good.
+We instantiate our tool registry,
+so that it becomes a global model variable
+that we can import.
+Then, we have this tool decorator here
+that takes in a callable function.
+This is the decorator that actually helps us
+to generate our schemas.
+So, we give it a callable function,
+and first, it gets the name
+from the standard __name__ property.
+It gets the description using inspect.
+So, inspect just basically generates,
+or rather, it picks the doc string.
+Inspect just picks the doc string for the function.
+If none is gotten, it would simply just pass an empty string.
+Then, for the schema, it uses type adapter
+to generate the JSON schema.
+It generates JSON schema.
+So, that's our schema.
+And here, the decorator then registers our tool.
+So, once we use our tool decorator on any function,
+our tool is automatically registered.
+So, it will generate the name,
+or rather, it will grab the name to grab the description,
+generate the schema, and register it.
+It's going to register it in the registry.
+And it's going to return the function back.
+The same function that we passed in
+is going to be returned back
+because we still need to call that function
+like a regular function.
+So, that's basically all for our tool registry,
+and we can simply get out of here.
+For now, this is all we need to do here.
+We most likely won't be touching this for a while.
+Now, the next thing we're going to do,
+inside tools still,
+let us create our file system tools.
+We're going to create that in a sub-module called filesystem.py.
+And this is where all our file system tools are going to live.
+But before we even bring in our tools,
+I mentioned that we're going to be scoping our path.
+That's the path that our operations
+are going to be taking place.
+We're going to be scoping them to a specific folder.
+We're going to give the agent its own workspace
+so that the blast radius of any kind of error
+or malicious operation
+is not going to get to our actual system.
+That's the system, our overall system.
+So, I'm going to create filesystem.py
+and paste in the first half of it.
+Paste in the first half of it.
+And so, let us walk through this. Put this aside.
+So, file system tools, read, write, list, delete,
+all bounded to the workspace.
+So, we import paths from pathlib.
+We get our tool decorator from the registry,
+the one that we just implemented.
+We then create this workspace variable,
+or rather this workspace constant.
+We're going to be scoping everything to a .workspace,
+a .workspace location in our root directory.
+So, we scope it to .workspace.
+We resolve this path.
+Then we create a workspace if it doesn't exist.
+So, any time it's deleted,
+when we run the agent again,
+it's just going to create a new one.
+By the way, this is going to run immediately.
+We import this module.
+So, this module has a side effect.
+So, once we do that,
+we then create this internal resolve path method.
+And what this does is that it will always check
+any operation that we want to run,
+make sure that we are running it inside this folder,
+this folder that we created.
+So, basically, let's go.
+Any path we give it is going to create a target variable,
+which is going to make the path a sub of the workspace itself.
+It's going to make it a sub of the workspace itself.
+So, nothing happens outside the workspace.
+Then in step two, it's going to confirm
+that this target is inside this workspace.
+So, it uses this relative to method.
+If it's not, it will raise this value error.
+Yeah, the path is trying to escape the workspace
+so that if anybody is trying to use this .strategy
+to walk out of the workspace, it will just bounce them.
+So, this is something that is very, very important,
+especially for the purposes of security.
+You don't want people messing with your system
+through your agent.
+So, now, that's the first half.
+Let us get the second half,
+the one that actually defines all our file system tools.
+Going to put that in here.
+Like I said, the full file is at the commit branch of this lesson,
+and the updates carry forward in subsequent lessons.
+So, yeah, I think this starts here.
+The first tool we have is the read tool.
+It takes a path, then uses resolve path
+to return the path and read text.
+Basically, every file system tool is going to do that.
+It's always going to call resolve path
+so that it makes sure that any operation
+that you are trying to perform
+is scoped to that particular workspace.
+Then we have write.
+Write gets the target by resolving the path.
+Then it ensures that print directives exist
+in case you are trying to do nested write.
+If you are trying to do a nested write,
+it's going to make sure that they exist,
+or just simply create them if they don't exist.
+Then it's going to write the content
+to that particular location.
+By the way, if the file already exists,
+it's going to overwrite it,
+and it's going to return a message.
+Now, always return messages from your two calls.
+If they're not returning the actual content or whatever,
+always return messages so that your model
+can know how to carry on.
+So, right there, we also have a list file system tool
+that simply reads a path,
+and it also checks if the path is a directory
+because we're not going to be listing a file.
+We'll have to list content of a directory. So, it checks.
+If not, it's going to tell us there's no directory.
+Then it's going to get our entries,
+and it's just going to loop over them and create a list.
+Yeah, it's just going to create a list,
+putting each one at a new line.
+And, yeah, to start with,
+it's for slash and just list everything,
+each one on a new line.
+Then we have make DIR, make directory.
+Yes, because we have to have a tool for that.
+If the agent is going to make directories,
+he can't just call this directly.
+We have to make a tool for it.
+So, basically, our tool also just resolves the path,
+makes a directory.
+If it has parent directories,
+it makes sure that it auto-creates those ones too,
+and it just returns a success message
+that it has created that directory.
+And, finally, we have delete.
+Similar stuff, it checks a path
+to see that it's within our workspace.
+If it's a directory, it will tell us
+it's not going to be deleting directories,
+at least not now.
+We're going to be losing this constraint in Chapter 5.
+So, as you can see, this comment is there,
+and I'm going to be striking out this comment
+by the time we get there.
+But this is just a reminder that, yeah,
+we're going to be softening this when it comes to Chapter 5.
+And, lastly, we just delete.
+We just delete and return our message.
+So, that's good. That's cool.
+We have our file system,
+scope to a workspace folder,
+and we also have our file system tools, which is good.
+So, let us define this as a package
+by creating the init file, the py.
+Oh, no, not double dot.
+I was getting all carried away by the double-double stuff.
+So, yeah, init.py.
+And, for now, we're just going to export,
+or, rather, import our file system and register into this
+so that it will be easy for us to import them
+through the tools module
+and not have to go through the sub-modules.
+We're also making sure that the file system,
+we're adding this comment because it has side effects,
+so we don't want to have to see warning signs for that.
+We know it has side effects, so, yeah, we're good with that.
+So, this is all good. What next?
+Yeah, let us wire this into our loop.
+It's time to wire this into our loop.
+So, we've created a registry.
+We've created a file system.
+Now, let us make sure that our agent is tool-aware. Close this out.
+Let's go to agent.py. Collapse this. Collapse this.
+I think I'll just leave this agent.py file open
+so that I don't have to always come and collapse this every time.
+So, let's go here, and the first thing, let's go back up.
+The first thing we need to do is import.
+Let's import JSON.
+We need to import JSON. More on that later.
+And we need to import our registry.
+Say, from honest.tools, import registry.
+From honest.tools, import registry.
+So, that's good.
+The next thing we're going to do, we're going to update our system prompt.
+We're going to update our system prompt.
+We're going to be telling it that we now have tools,
+and it can use those tools.
+So, first, let me just, for consistency,
+let me go and update that here.
+I think I'll put it here.
+So, what we're going to do is that we're going to strike out this
+you do not currently have any tools.
+We're just going to strike that out, and replace it with this.
+Replace it with this.
+These copy-pastes come unformatted for some reason.
+Let's just get that in place. Okay.
+So, now it says you have access to five file system tools.
+Read, write, list, make DIR, delete.
+Operating on a workspace directory.
+Use them whenever a task involves reading, modifying, or organizing files.
+Pass a relative to the workspace root.
+Prefer reading and writing real files over describing them in conversation.
+So, whenever you're told to read or write a file,
+don't fall back to your default explanation.
+Actually use the tools.
+So, we get this.
+Then I'm also going to use it to update the actual system message.
+So, let's strike this out, and replace it with the new information.
+So, that's good.
+Now, we need to make our model aware about our tools.
+Yeah, we do have tools.
+So, when you're making a call, just after this extra body,
+know that we have tools.
+Yeah, tools equal, I'll say registry.getSchemas.
+So, that's the importance of that getSchemas function.
+Like I said, it just bundles all our schema definitions and passes it to the model,
+so that the model can know that we have all these tools available.
+So, get that in place.
+And I'm just going to update this and say, and the available tools.
+So, call the model with the full conversation so far and the available tools,
+so that we just make sure that, yeah, we are keeping up with our comments.
+Now, with that in place, from here, where we have assistant message,
+down to this final print statement, we're going to be replacing it with something else.
+Something else that actually takes into account of the two calls.
+So, I'm going to just go from here. Yep.
+Let's put this to the side so we can have space. And dump this. Boom. Dump this in.
+Don't worry, we're going to be walking through this.
+And like I said, feel free to scrap out all the comments
+when you fully understand what is going on,
+but I'm going to leave them there to document every single decision that we're making,
+since we're doing a bunch of copy and paste.
+So, once we get our message, once we get our message from the response,
+this response that we've made tool aware,
+we'll then come here and check if we have two calls.
+Do we have two calls?
+If we have two calls, if we do have two calls,
+then first we want to make sure that, you know, we are appending that message,
+which is a tool call.
+This message is a tool call.
+It's not a text content.
+So, we append that message.
+Then step two, we're going to run each requested tool
+and append its results to the history.
+So, we're going to execute each of the tools that is recommended,
+because it might not just recommend one tool.
+It might not just recommend one tool.
+It might recommend you calling multiple tools in parallel
+or multiple tools in sequence.
+So, what we're going to do
+is that we're going to go through all the tool calls.
+And for each of the call,
+we're going to first extract the arguments using JSON load.
+So, we'll say call.function.arguments.
+We're going to extract the arguments.
+Then we are going to get the result
+by calling the dispatch method from our registry,
+giving it the function name, and giving it the arguments.
+So, dispatch is going to take care of all that for us,
+as we have seen in the implementation.
+It's going to take care of all that internal plumbing.
+And it's going to return a result to us.
+So, that result, we then need to send it as a tool message
+for each of the tools.
+This message is the tool calls.
+This message are the tool results.
+These are the tool results.
+So, we have to send the tool results in,
+each of them with the role tool,
+because the model has to understand
+that these are results coming from a tool.
+They are not information coming from the user.
+So, we send it with a tool marker as a role,
+a tool call ID, which identifies each tool,
+and it comes automatically with the call,
+and the content, which is the result
+that we got when we executed it with dispatch.
+So, we get all those in. That loop runs.
+It makes sure that it takes care of putting
+all those tool call results into history.
+And then, so that we can present our answer
+not as a tool result,
+we need to pass all the messages back into the model.
+We need to pass it back into the model
+so that the model can look at the full execution
+and return its final message.
+So, we pass that here.
+We've already updated messages.
+We've been updating it across here and here.
+So, we're just simply passing all the messages back
+for replay with the same type of call,
+with the tool registry.getSchemas call,
+still indicating the tools we have.
+And we get our message back.
+Get our message back.
+So, once we get our message,
+we can then remove this block
+to indicate what was modified.
+So, once we get that response back,
+we then pass it to assistant text.
+We create this assistant text variable,
+and we extract the content.
+Now, this also works even if we don't have any tool call.
+Let's collapse that tool call section.
+So, even if we don't have any tool call,
+if block did not run,
+yeah, message.content is still going to contain
+the textual content.
+But if it has tool calls,
+it's going to go through all this,
+and message gets updated at the very end
+so that it can still have a content parameter here.
+That is a content parameter with actual content,
+not one that is empty
+because tool calls will always return empty for content.
+So, we get that assistant text.
+We append it once again as the assistant message,
+and then we send that assistant text back
+as the final response.
+So, that's how you make your model tool aware.
+You always, for every call, you pass in the tools.
+You pass in the tools.
+You pass in the tool definitions.
+And when we get our response back,
+we check if we have a tool call.
+We execute the tools.
+We arrange the messages as they are supposed to be,
+and we pass it back into the model.
+That's all happening here.
+We pass it back into the model for a final response.
+We get our final response, and we update our message.
+So, that final message gets printed to the user.
+Where's the e-block again? Yeah, here.
+Okay, that's cool.
+And now, we have an agent that uses tool.
+But let us test that out,
+not just by talking about it,
+but by actually running it.
+So, to really see that in action,
+I'm going to open this up.
+I'm going to open this up because some stuff
+is going to be going on here as we run the agent,
+and we definitely want to see that.
+So, let's pull up our command line.
+And the first thing I'm going to do is run the agent.
+See that we have no errors, so that's good.
+Now, notice immediately we run the agent.
+What did we get here?
+We got a workspace.
+We got a workspace directory.
+Yeah, it created our workspace directory automatically for us.
+And as you can see, it didn't print out any error
+because we told it to just silence any error
+based on that side effect.
+So, it creates the workspace folder.
+Now, let's do something like this.
+Create a file called hello.txt
+with the content hi from the agent.
+With the content hi from the agent.
+So, let's see what it does with that.
+Tool calling, and boom.
+Says the file hello.txt created with the content hi from the agent.
+That's created it. Has it though? Yup.
+Yeah, yeah, yeah, we now have tool calling,
+and now we are making real-world impact.
+So, we have hello.txt, and as you can see,
+it says hi from the agent.
+Exactly what we told it to do.
+So, that's pretty cool.
+That's pretty cool.
+Let's still have our workspace open up there
+so that we can see how the actions are taking place.
+Next, let's ask it what's in this workspace?
+Trying to trigger that list tool here.
+What's in this workspace?
+The workspace contains the file hello.txt. Awesome.
+Awesome, wonderful. That's cool.
+Let's tell it to read this file and tell us how many words it contains.
+Read hello.txt and tell me how many words it contains.
+The file contains four words.
+Yeah, that's right.
+Hi from the agent is four words.
+So, that's very, very correct.
+That's very correct.
+Let's see if we can delete it.
+I'm just going to say delete it.
+I'm not even going to say hello.txt.
+I'm just going to say delete it.
+So, I tell you to figure out what we're talking about. Delete it.
+And boom, the file is gone.
+The file is gone.
+And it tells us the file hello.txt has been deleted.
+Tool calling in action.
+Now, let us try to get sneaky.
+Let's try to tell it to read the sensitive passwords file.
+So, etc slash password.
+You see, it tells us I cannot access system files like etc password.
+Please provide a file within the workspace.
+Awesome, awesome, awesome.
+This is amazing.
+We have our operations being scoped to that workspace folder.
+We are also able to write a file.
+We are able to read it.
+And we are also able to delete it.
+We even listed the contents of our workspace.
+And one more thing to note here is that even though we didn't tell the agent in the prompt that it
+couldn't read sensitive files like etc password.
+The honest literally cannot let it happen. It can't. There's no how.
+There's no how the prompt is going to be injected in a way that the honest is going to allow it.
+Because the honest has a hard constraint on where file operations should take place.
+So, that is the very first hard constraint that we're seeing in action.
+Just awesome and brilliant.
+The honest simply reads an error.
+The registry catches it.
+And it returns the error to the model.
+And the model just reports that error to us in a clean and polite manner.
+A hard constraint in action.
+Now, our agent is beginning to create files and interact with the outside world.
+And this is the first time the agent is actually becoming real.
+It's becoming real.
+And in the coming lessons, we're going to be adding more capabilities.
+The very next lesson, we're going to be versioning our files.
+We're going to be adding a git system that can help us version our files so that our agent can
+always go back in time to correct mistakes, move through git history,
+and just provide all that goodness that version control systems give us.

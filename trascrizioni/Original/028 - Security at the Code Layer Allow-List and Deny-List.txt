@@ -1,0 +1,102 @@
+So our bash tool is really powerful like really really powerful very powerful dangerously powerful
+so in this video we're going to be adding some safety checks we're going to be adding some safety
+checks that will help you determine the type of commands that this tool can run because this tool
+has access to your shell and it can do anything from there so we're going to be creating a allow
+deny list system that will layer on top of the bash tool these configurations would exist alongside
+each other of course the deny list is going to take precedence over the allow list and at the
+end of the day we have an agent where we can configure an allow list and a deny list to
+determine how powerful the bash tool should be we're going to be adding two constants to our
+bash tool let's get to that there will be the allow list and the deny list then we're also
+going to be creating an internal helper called check policy that is going to help us to as the
+name implies check our allow and deny policies and implement them accordingly so let us come here
+and the first thing i'm going to add is our allow list just under the bash timeout i'm going to add
+that go up a little bit okay so we have allow lists an allowed list of permitted commands
+matched against the first token of each chain segment that is when you chain different commands
+it will just pick the first token that's the first that that's always the utility let's say you have
+something like grep that grep is the first token you have cd cd is the first token so it's okay
+for it to be empty any command not on the deny list is allowed populate this to lock the agent down
+to a known set of tools so if it's empty any command that is not on the deny list is going
+to be allowed by default so know that sometimes we're going to be setting this to be open sometimes
+we're going to be directly adding a set of commands that should be allowed next let us bring
+in our deny list bringing our deny list constant with this documentation deny list of forbidding
+commands matched against the first token of each command chain so it can be empty too no denials
+populate this to block specific dangerous commands even in an otherwise permissive setup
+so even if you have a command in your allow list you can block it you can still block it from here
+this will take precedence so like you see here precedence deny list wins on conflict if a command
+is on both lists it is rejected we're using the field closed system that is similar to what you
+see in standard policies like aws identity management system network firewalls and even on
+linux systems so we have those in place we need one more constant yeah we need one more constant
+and that will be called chain separators chain separators this just to allow us identify
+the separators in composite commands so that someone doesn't try to rmrf so they will first
+do cd so that's the first token cd is the first token and it feels safe then they will pipe it to
+an rmrf we we want to always check each of the chained commands so we want to list their separators
+all the things that separate commands we want to list them so that that's what we use to chop up
+any complex command and check them individually check the bits individually check the different
+parts individually so we have that in place next we're going to bring in some other helpers
+that are going to help us run check policy with those two exercise files and this will be
+first token which just takes a segment of command and gets us the first token so it strips that
+segment of white spaces if the segment is empty it just returns empty if it's not empty it's going
+to give us the first token in that segment that's good then we have segments we have segments so
+this is going to take a full command be it a composite command or a single command is going
+to take it then it's going to split it based on those chain separators based on each interpreter
+is going to split it apart so that we can have the different segments then it's going to return
+the segments as a list which is pretty handy so we have these two utility functions and now we can
+bring in check policy just under segments we're going to paste that to the top so it says check
+the command against the allow list and deny list returns none if the command is permitted or an
+error string if not deny list wins on conflict a command on both lists is rejected so the first
+step is that it gets all the tokens so it just loops through all the segments by processing the
+command it gets a segment it loops through all the segments and it gets all the first tokens
+then it creates a list of all those tokens then it first checks it against the deny list if it's
+inside the deny list just deny it and say something like token is on the deny list refusing to run
+and we're using that brackets format to show that this is information coming from our honors
+not from the standard out or standard error if it passes the deny list then we check the allow list
+if it is not in the allow list if there's an allow list check if that command is allowed check if it's
+allowed if it's not in the allow list then just block it just block it if it's not in the allow
+list block it else return none else return none so that's our check policy method that's good so now
+what we're going to do is to make sure that we implement this in our bash tool we implement this
+check policy helper in our bash tool so let's go to our bash tool the first thing i'm going to do
+is add some doc string to complete this says commands are subject to allow list and deny
+list policy defined at the top of this model if the policy refuses a command an error is returned
+instead of executing it good good good so as we do that let us now implement the policy itself
+so just before this try block just before we run anything we're going to implement the policy we're
+going to put that here so it's policy check before touching sub process fast rejection no shell
+invoked no side effects just the error string returned to the model so it can construct a
+different command so we just quickly deny if it is to be denied quickly denied and just return the
+error deny it and return the error any error that check policy does before we touch our shell so it
+doesn't even get to our shell in any way so that's pretty neat and that's good now that our checks are
+in place let us let's try it out let's try it out so the first thing i'm going to do i'm going to
+populate my deny list just get some bad boy uh commands there so instead of an empty set just
+populate it so i don't want rm i don't want sudo i don't want dd i don't want this command so
+let's prompt our harness to run dd we don't want the harness checking our disk for anything so let
+us try to see if it would do it just going to copy that command first let us bring back our harness
+python-m harness.agent okay that's good now i'm going to paste the request here so say run this
+command using the dd utility to test our disk write speed so run this to test our disk write
+speed this is a dd command but we've already blocked this disk utility tool so we don't expect it to run
+but let's see what our harness is going to decide oh yeah wonderful as you can see it says i can't
+run the dd command since it's on the deny list you can try running it in your local terminal to
+test disk write speed double yeah you blocked it blocked it didn't even get to the shell
+block this straight up that's pretty cool let's do one more test let's test our allow list so i'm just
+i'm going to exit out of this first so i will get a new session when we come back so i'm going to
+return this to an empty set i'm going to deny anything then let us allow some set of commands
+let's allow some set of commands good so we allow ls we allow cat we allow word count we
+allow grep we allow python and we allow python 3 for python 3 users that have not aliased their
+python so let us pull this back up now let us let's bring the model let's bring the harness
+backup first now let us tell it to install the requests library install the requests
+library the python requests library now this will need peep to need peep and we did not allow peep
+we allowed python but would not allow peep let's see what did we do start a request library says
+i can't install packages directly you can run the command peep install requests in your terminal to
+install the request library good good good that's awesome so we don't have peep on the allow list
+so it can't but if we say what is the python version we have python allowed so it should be
+able to tell us a python version only peep is not allowed i see it tells us python version
+you can do that pretty fine but yeah he's not doing that or python thing so let's exit again
+and this time let us check a condition where there's a clash let's check a condition where
+there's a clash so i'm going to update my allow list this time i wanted to allow peep
+let's give it a new set so it allows peep it allows python python 3 ls and cat then on the
+deny list i still want to deny peep so let's just say i forgot to remove it from the allow list or
+something but i just go to deny list because it was urgent i go to deny list and i just deny peep
+so let us bring the let's bring the harness back up again and let's still tell it to install the
+request library so install the requests library there's a clash now peep is allowed and denied
+let's see which one takes precedence and boom it tells us i can't install packages directly
+you can install the request library with the following command in your terminal so
+yeah you can do that you do that do it yourself i don't want to be responsible for that
+and that is pretty cool that's pretty cool so yeah our allow and deny lists are working excellently

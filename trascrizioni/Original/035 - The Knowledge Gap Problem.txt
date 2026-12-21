@@ -1,0 +1,187 @@
+So far in this course, everything that we've been doing has been within the model's knowledge base.
+There's nothing we've done so far that has not been answered by what the model already knows.
+And that can be a huge limitation to how our agent and our harness is to operate.
+Because every model out there has two main problems. Two main problems that no matter how
+sophisticated or powerful the model is, these two problems occur. And those two problems stem from
+what I will call the knowledge gap.
+Models have a knowledge gap and they have two types. First is the training cutoff. Every model was trained to a point.
+Every model that is released, Opus 5, Opus 4.6, Opus 4.8, Opus 4.7, their training ended at some date,
+which is referred to as a training cutoff.
+Now, everything that happens in the world after that training, the model has no knowledge of it.
+It has no knowledge of it. If a new framework was released, it will have no knowledge of it.
+If a new event occurred, it will have no knowledge of that event. If an API was duplicated,
+there are price changes, new APIs or updates to an API, some world news somewhere.
+Everything is invisible to that particular model. So let's say the cutoff date is something like November
+2025. This particular model is not going to know anything about the 2026 World Cup.
+It's not going to know anything about it. And it doesn't matter how
+capable the model is. It doesn't matter if it came from cloud, if it came from OpenAI,
+Google, whatever. It doesn't know it. So that's the first problem. The second problem, the second
+knowledge problem, is the private data
+knowledge problem.
+The private data knowledge gap. You see, models are trained on public data.
+They are trained on data that is available to all of us. Books, news articles,
+language documentations, GitHub repos and GitHub issues. Everything on the open web and anything
+that the company has
+licensed to, that's the LLM provider has
+licensed to, any type of content they have licensed to. Anything besides that, they don't have access to it.
+So it is not part of the model's training. For example, your company's code base.
+That is not part of a model's training data. Your customer's data, your team's Slack conversations,
+your architectural decisions, your postmortems, your playbook, your on-call handbook, your incident reports.
+Nah, all those things are not part of a model's training data. And these two problems are structural.
+No amount of prompting is going to fix them. If a new React version came after
+November 2025, and you ask this model about the latest React version, and it gives you an outdated one,
+you can't say, oh, but seriously, but seriously, what's the current React version? And get a better answer.
+You know, that is not going to help it get you a better answer. Now, some of you might say, oh, yeah,
+but I've been using Cloud, I've been using GPT or chat-GPT, and I've been using the Gemini app,
+and it's been giving me current data anytime I ask it. Of course, you have, because those systems are harnesses.
+They are harnesses that have been augmented with the type of tools that we're going to build in this
+chapter that helps the model to
+retrieve any information that it's not in its training data.
+Like I said, every model has this problem, and it doesn't look like a problem that can be fixed.
+There's online training of models, because what most people do is offline training. They train
+models offline with a specific amount of data, and
+once that data is exhausted, that version of the model only contains knowledge that comes from that data.
+But there's also online training where models can be learning in real time,
+but that is not scalable for the type of LLMs that we have today. You have the training cutoff
+problem with all LLMs,
+you also have the private data problem with all LLMs. You can't say, oh, pretend you have access to my code base.
+You can't say that and get useful results. You're just nudging it towards hallucination. Now, some
+of you might say,
+why don't we do something like this? Why don't we fine-tune the data?
+Why don't we fine-tune? By the way, for those who don't know what fine-tuning means,
+it's just a way whereby you take a
+base model and you take your data and train that base model to have knowledge of your data,
+so that that data of yours is now contained in the model's knowledge base,
+which is a very brilliant strategy to get your domain and custom data into a model.
+But there are four obvious reasons why this totally fails for production purposes.
+The first is cost. Training a frontier model costs millions of dollars in compute. Now, that is the real training.
+That is the actual training of your GPT
+4.something or your Opus 4.8. That is training of the frontier models. Fine-tuning is cheaper and it works,
+like I said, but it's not practical.
+It's not practical because every single time your data changes, you have to pay to train it with the new information.
+You have to pay to train it with the new information.
+Let's say at EOD today, you trained your model with all the information that you have today.
+Then tomorrow, different things start happening. You face a bug, you fix it, you have postmortems,
+you come up with a new playbook, you have some architectural decisions made and all that.
+How do you get all those information to your model?
+You have to fine-tune it again, pay the cost to get a new model and on and on and on it becomes a treadmill every
+single day, every single week, you just have new information coming up and you have to keep updating the model.
+Fine-tuning is not a simple fix. It's not a simple edit. And even though it's cheap,
+relatively, it is still not practical because of the frequency you would have to be doing it because
+your data changes almost every day.
+Second thing is, it's time.
+Training frontier models, that's the actual big bad LLMs, take few weeks or months. They take weeks or months.
+That's why you see if we have Opus 4.7 now,
+it's probably going to take another like three months before we get to Opus 4.8
+or take four months or sometimes it can take as long as six months. So that's for the full training.
+But fine-tuning takes hours to days depending on the amount of data you want to get in.
+But that's not fast either for the way data changes.
+So every time our data changes, even if it's just one single file, even if it is just some
+retrospective from yesterday,
+we have to train this model once again for hours, if not days.
+And there's even something called catastrophic forgetting. Now, catastrophic forgetting is a risk
+that is involved in
+fine-tuning a model. And it is the process whereby training a model with new information
+produces a new version that has forgotten some of the previous things it has learned.
+So yeah, it gets the new information, but then the old ones that you expected to still retain, it
+has forgotten them.
+That's forgotten them because training is a full process. You're not just editing a part of the data.
+You are retraining it with all the data. You're retraining your model with all the data.
+So this itself is not practical. Next is ownership.
+Now, what this means is that while you're trying to feed your information through fine-tuning,
+which you have kind of identified to be like the silver bullet to solving this problem, you want the
+best models, right?
+You want to use the best models. You don't want to fine-tune one
+DKY or known model from somewhere.
+No, you want to fine-tune like a GPT model or a cloud model, but you don't have access to these models.
+These are closed weight models. They are private models.
+Yeah, they claim to release some OSS version once in a while like GPT. Cloud has no open source version.
+So you're stuck with any company that is generous enough to release an open weights model.
+So you can get the state-of-the-art models like the Opus, the GPT, the
+Gemini's. You can get all these guys. The best you can do is use their fine-tuning platform.
+I know OpenAI used to have a fine-tuning platform. I don't know if they still have it.
+They have a fine-tuning feature on their dashboard where you can upload your data to that dashboard and
+fine-tune an OpenAI model to create your own version. But with that, you are basically giving your data to them.
+You're giving your data to them. Of course, they're going to tell you a lot of things about, yeah,
+no, your data remains yours.
+We don't even see these things, but we all know how these things work.
+No LLM provider is going to look away from free data.
+Another problem is frequency and this has kind of been implied in some of the ones that we've discussed.
+And that is the fact that your data changes constantly.
+Your data changes constantly. Your codebase probably changes every day. And now even with the Gentle Coding,
+there's a lot of changes that people are making and pushing PRs. Spotify is talking about
+a thousand PRs a day, which doesn't even sound reasonable at any type of scale and doesn't even
+sound like it's healthy for any type of app.
+But then, it's a common occurrence that a codebase changes frequently. People pushing PRs from different departments.
+So, retraining once is already frustrating. You now want to retrain continuously?
+Every single time there is a change, every single moment there is a change because most likely the
+previous change is already needed in the model
+for the model to be able to take the next action and stuff like that. That is practically impossible.
+That's practically impossible. So, these are the reasons why fine-tuning does not work.
+Fine-tuning cannot help you out of this problem.
+Now, if fine-tuning cannot help us, what then can help us?
+And the answer to that question is context injection.
+Context injection. Now, what does this mean?
+In simple terms, it simply means find a way to put the information that the model needs to know at that time
+into the context window before you send the prompt. That's simple.
+Find a way to get that information into the context window of the model before you send the prompt.
+It is what is often referred to as in-context learning.
+In-context learning. The model is learning about information when it needs it.
+So, you just stuff it into the context window.
+You stuff it into the prompt and surprise, surprise, your model knows about that private information.
+This is taking advantage of the fact that whatever is in the context window, that is what the model
+is actually reasoning about.
+And this is the best strategy to address the knowledge gap.
+Whether it's knowledge gap coming from the training cut-off or coming from the fact that these guys
+don't have access to your private data,
+in-context learning is the best way to get over it.
+There's no other MP channel right now.
+In-context learning is the best way to deal with this.
+If you want your model to reason about post-cut-off information, put your post-cut-off information into the context.
+If you want it to reason about your codebase, put that part of your codebase into the context.
+In fact, sometimes if you want it to know today's date, put today's date in the context because
+models don't know dates.
+No, they don't know date. It's through tools. They still use tools to know the current date.
+If you want your model to learn something, this is the pattern.
+Use the I-R-I pattern.
+The I-R-I pattern.
+By the way, the I-R-I pattern is not something that's an industry standard. I just made it up.
+So don't go out there trying to get people to understand what I-R-I pattern means.
+So basically, it's identify what knowledge is missing for the current task.
+That is, for this current prompt I'm about to send, what piece of information is missing?
+What piece of information is the model not aware of?
+So identify that.
+The next thing is to retrieve that information from somewhere.
+Find the place, your memory, your file.
+Search for it on the internet.
+Get it from a database, a documentation server.
+Retrieve that information.
+Retrieve it and smartly inject it into the model's context before the response.
+Send it with the prompt and the model will have knowledge of it.
+Adding examples or adding information to the prompt is one of the OG strategies of prompt engineering.
+So get that information that the model needs to know about.
+Inject it into the prompt.
+So first you identify the information.
+What does the model need that it doesn't know? Retrieve it.
+That is, get it from where that information is located.
+And inject it into the context before the response.
+And in this section, we're going to be building all the mechanisms that are going to be helping the model
+understand where to get information and how to inject it.
+That's basically what this chapter is about, memory and search.
+And definitely we're also going to be taking care of putting the information in the context. So that's that.
+Before we round off, I would like to quickly talk about the type of tools that we're going to be
+building in this section.
+Now, so far in this course, all the tools we've been building are actually under a category called action tools.
+Now, these are tools that, as we know, and as we've seen them do, they help the model take action in the real world.
+The model in itself cannot take action.
+That's why we're building this harness, because we're basically augmenting for everything that the model cannot do.
+One of it is taking actions, and action tools enable the model to take those actions in the real world.
+Now, for this section, we're going to be building something called knowledge tools.
+Now, unlike action tools, knowledge tools help the model to retrieve all this information that we're talking about.
+The information that the model does not have.
+That's what knowledge tools do.
+Simple difference, action tools, they help the model take action in the real world.
+Knowledge tools retrieve information that the model does not have.
+Simple distinction.
+And all we're going to be building in this section are knowledge tools.
+And with that quick information in mind, let's get started.

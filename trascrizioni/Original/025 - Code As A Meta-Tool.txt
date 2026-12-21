@@ -1,0 +1,188 @@
+So we have looked at the ceiling with our current tool design, the ceiling that we're facing,
+the fact that our agent will keep requiring tools and we have to keep designing those tools and that
+is basically a black hole. We can't fill all that up. We can't fill up the amount of tools
+that our agent would need to operate. I've identified shelling it out, that is running
+code in the shell, as the way to do that. But how does that actually happen? And that brings us to
+the discussion in this video, code as a meta tool. Code as a meta tool. But what is a meta tool?
+A meta tool is a tool that lets the agent construct other tools
+at runtime. Yeah, a meta tool is a tool that lets an agent or the agent
+construct other tools at runtime. So any tool the agent needs and realizes that it doesn't have,
+a meta tool can construct that tool at runtime. It constructs it in memory, uses the tool,
+passes the result, discards the tool. Simple as that. The tool is not written anywhere,
+it's not written into a file, it's not persisted in any way. It needs the tool now, it generates
+code for the tool and runs the tool, passes the result and the whole thought observation process
+continues. Thought action observation process continues. Like we mentioned, for example,
+we may not have a count lines tool when our agent realizes that it needs count lines,
+but it can simply generate a command like this and easy to get the answer. We also want to know
+how many times bitkeeper was mentioned in our workspace files. Instead of designing a grep tool,
+we can simply run the command grep-r bitkeeper and tell it to look inside our workspace. It will
+use the grep utility on our system and use that to find out how many times the word bitkeeper
+was mentioned in all the files in our workspace. This way, the honest user never has to anticipate
+a use case because the honest builder just gave the agent a bash tool, which is going to be our
+meta tool, give it a bash tool and the model is going to decide what the bash can do. Yeah,
+the model is going to figure out how to use that bash tool. So we stop asking questions like,
+which tools should the agent have? A question whose answer will most likely be an infinite
+amount of tools to start asking the question, what's the smallest set of general primitives
+that lets the agent construct anything? What are the set of primitives, primitive tools that we
+can give to the agent that the agent can use to construct any other tool that it wants? And that
+is why we are going to be using bash. But why bash specifically? Why bash? Why bash? Why do we need
+to use bash for this? Give it a nice purple color. Good. So why are we choosing bash specifically?
+Because it's actually not the only option of a meta tool. The word meta tool doesn't mean bash.
+Meta tool just simply means a tool that lets the agent construct other tools at runtime.
+And there are other candidates besides bash. We can have, let me write other candidates.
+We can have a Python runner. Yeah, I have a Python runner that is able to run any Python code,
+and some other basic code like that. We can have a language agnostic code runner,
+can have a language agnostic code runner that can run any language, can run Node.js, can run Go,
+or anything. Why are we picking bash? Bash wins for a number of very distinct reasons.
+And the first one is universality. Universality because every Unix-like system has a shell.
+Every Unix-like system, Mac, or the variants of Ubuntu and the rest, has a shell. And virtually
+every developer speaks bash. Even front-end developers. Virtually every developer speaks
+bash. So bash is universal. Every developer environment that we would realistically target,
+like I said, a Mac, a Linux VM, a Docker container, CI, CD runner, everything comes with bash.
+Everything comes with bash or something that is bash compatible. So that's one reason,
+because we want a meta tool that works everywhere. A meta tool that works everywhere and we don't
+have to set it up per system. So bash wins the universality point. Second is access to
+installed system tools. Access to installed system tools. The operating system already
+ships with a lot of tools. A lot of amazing tools like these guys. Yeah. We have grep,
+we have find, we have call, we have this guy I call awk, we have scd, we have sort,
+we have unique, we have word count, we have tar. So many tools. Some installed like this.
+This doesn't come natively with a lot of systems. You have to install it.
+But everything you install, bash has access to it. Bash already has access to it. These are tools
+that have been built through decades of intensive engineering efforts and will take a serious amount
+of work to reproduce in a wrapper. They're already available to you. They're sharp, they're fast,
+they're battle tested. So given our agent bash basically gives access to all these tools,
+gives access to all these tools for free, all for free without adding any additional thing
+to our honors. Without any additional thing to our honors, we get all these tools. And as the
+system continues to install more, bash has access to them. Another point is access to languages
+through their interpreters. Yeah. Bash contains the ability to execute code in any language that
+you install on the system. If you have installed Python, you can run Python. If you have installed
+Node.js, you can run Node.js. If you have installed Go, you can. This is what beats the Python runner
+option. Because with the Python runner, you can only run Python. Or with bash, you can run
+anything. You can run Rust, any type of language that you want. The Python runner is simply a
+subset of what bash can already do. So building it separately will give us less and not more.
+Another thing is composability. Composability. Bash has plenty operations like piping.
+We have redirects. Sorry. We have redirects. We can do it. This, this, and this.
+We also have command substitution. We have command substitution. We can execute background
+operations. We can have a sequence of commands and many more. We can compose complex operations
+with simple operations. For example, look at this command. This grep operation is being piped into
+this arc operation. To tell us the number of times Linus was mentioned and print it out,
+submit and print it out. We are composing two different operations here. Two different
+operations. Or rather, two tools doing three operations all in one line. All in one line.
+These are part of the benefits we get to have when we use bash as our meta tool. Composability
+helps us turn a small set of tools into an effectively on boarded tool set.
+The next point, as if we've not already made the point yet, is that bash is a language
+that the model already speaks fluently. Yes. Models have been trained on huge amounts of
+shell content. So, so much shell content. Stack overflow answers, readme files, tutorials,
+man pages, CI configurations, and so much knowledge about bash is contained in any
+serious model out there. When we hand the model bash, we are handing it a language it has seen
+more than most human developers have. I don't think you've, maybe Linus, maybe Linus has seen
+more bash than an LLM. But bash models have seen a lot of bash code. They've seen a lot of
+bash code. So compare this to handing the agent a custom meta tool with his own syntax, then the
+model will have to figure out that syntax from documentation in every response and all. Why do
+that when you can just use bash? Every model arrives already knowing bash and at no extra
+cost to us. So models love it. That's, that's basically the summary of it. Models love bash.
+So universality, bash is everywhere. Access to installed system tools. So with bash, you get
+access to all these utilities and more. Access to languages through their interpreters. So any
+language server you install on your system is already available to bash. Any language runner,
+any language, anything you install on your system, LSP servers and all that, bash already has access
+to it. Composability, you can compose complex operations with all the utilities that bash
+gives you access to. And the model loves bash. Yeah, the model loves bash. So bash is the winner
+hands down when it comes to giving a meta tool to our coding agent harness. Now let us look at how
+bash will solve a task that the harness has no tool for. Let us look at that tool synthesis,
+how bash is going to create the tool on the fly, use it and then fill that tool gap automatically.
+Let's clear this. We're done with why bash so we can get rid of this. We can get rid of
+this too. Yeah, this is okay. Okay, so let's look at runtime tool synthesis.
+Runtime tool synthesis. Good. So let's say we have a user ask the question,
+how many times is the word Linus mentioned across all our notes files? Now I'm referring to the
+notes folder that we currently have in our harness. How many times is Linus mentioned across all our
+notes files? Now with the agent we currently have, that's the current state of our harness,
+the one that has fixed tools and no meta tool. These are the steps that the agent will have to
+take to solve this problem. First, it's going to call list notes. It's going to call lists,
+our list tool on our notes folder. And this way it is going to be able to see all our note files.
+That is going to read our first note that we get origins. When I did my, when I was doing the demos
+for this course, it came out as origins, but the one that we're doing this course is get origins.
+So it's going to read get origins and get the contents. Then it's going to count occurrences
+of Linus by scanning the entire string inside what he read. Then it's going to read design
+goals too. By the way, you can ignore some of these files. They are how they came out when I
+was doing the demos. The ones that we have here are different. So, and the one that you have will
+most likely be different too. So just now we're talking about all the markdown files in our notes
+folder. So going back with the second file, we'll get the contents. We count all occurrences again
+with the third file, we'll get the contents. We count all the occurrences again, and then we
+sum the three counts and report. These are all the steps it will need to perform.
+These are all the steps it will need to perform. And by the way, this whole counting,
+this counting occurrences, the model is not even dependable when it comes to counting.
+Yeah, the model is not dependable. Models count the way we count in our brain, the way we count
+as human beings. And we, human beings are not reliable when it comes to count. How many times
+have you been handed a bill of money to count it? You count it and you're like, I think I missed a
+few. Let me count it again. That's how human beings count. You can count, you can see a group of people
+count them and you'll be like, did I miss somebody? Okay, let me count again. So that's how models
+count. That's how models count. That's why a lot of models can still tell how many hours are in
+strawberry. So model counting is very, very unreliable. Most of the time they just spin up
+a Python script, a simple Python script, and just use that script to get the result. So
+we can't even depend on that. And see all the two calls that we're having, one, two, three,
+and a lot of these back and forth can even break that single round dispatch limits that we have.
+You know, we've not built our React ship yet. So we're still bumping into places whereby the
+honest is going to tell us that, yeah, no output was produced, only tools called, and we have to
+reprompt it, we have to keep like reprompting it, just kind of hand holding it to get to the
+finish line and all that. That's because we don't have our React ship, the React ship for our loop
+yet. And we're going to be doing that too in this section. So a lot of it will bust that,
+that limits that we currently have. But this chapter is going to solve all that.
+Now this will happen without a meta tool. With a meta tool, the agent will simply say something
+like this, this will be what the thinking of the model will be like, I need to count occurrences
+of a string across multiple files. That's what grep C does. He knows this because it has that
+bash tool. So that's what grep C does. It returns per file count. If I sum them, I have the answer,
+bash as grep and bash as AWK for the sum. So these are the model thinking will look like this,
+this will be in those reasoning tokens for those of you that read the thought process of the model
+as they are taking their actions. These are the type of things that it prints out. So it will
+discover that then it will simply compose the command to compose this command and run it to
+compose this command, a simple one line shell command, run it and get the answer. Let's say
+the answer is 15. It will just get 15. That will be all it will need to even bloat the context
+window with all the results from all these steps. You don't need to bloat the context window with
+all these steps and their results because all these things that it is reading,
+it will be reading it into the context window and counting. And it was storing the intermediate
+counts there. Yeah, it just runs this command, gets one answer, and it's done. It's done. The
+tool the agent needed was not available. We don't have a count occurrences across file lines too.
+So what did the agent do? He noticed that this tool is not available in the registry,
+and there will never be, we're not going to get this granular. No, no one has time for that.
+So what the agent did was to construct it. The agent constructed it using bash primitives.
+At the moment, the tool was needed. It constructed it. And this is what runtime tool synthesis is,
+or rather, it reads through it, constructs the tool, runs it, and we get the results back.
+Simple, straightforward. The RNS doesn't need to ship this tool. The model is going to build it.
+It will send it to our bash tool. Our bash tool is going to run it and pass the result to the
+model. How amazing is that? How amazing is that? So that's what the tool, the runtime tool synthesis
+is all about. That's how the meta tool operates. Now, let's just look at one more thing. Let's
+look at one more thing. Let me just clear this. Let's look at one more thing. Now,
+once we add our bash tool, our RNS is going to respond to the presence of that tool.
+Yeah, our agent is going to change its behavior, how it addresses tasks, how it operates on tasks,
+because we now have a bash tool. So let me just say what changes about the agent behavior. Once
+we have the bash tool, the agent behavior is going to change. So let's see what changes.
+Mix this purple again. Now, most of these changes are not obvious, but understanding them will shape
+what we'll be building in the coming lessons. So the first thing is that the agent starts exploring.
+The agent starts exploring. You see, previously, the agent could only write a Python script.
+Now, it can write the script, you can simply use our write tool, our fixed write tool to do that.
+But now you can execute it, can execute it with a bash tool, it can now observe the output,
+it can fix bugs if the output looks weird or incorrect. And it continues to repeat this
+until the script works, because you repeat this until the script works. Mind you, that repetition
+is when we add the react shape of our loop. So yeah, that doesn't just come by adding the bash
+tool. But the bash tool gives it the tools it needs to iteratively get to the correct answer.
+So because of the bash tool, our harness now adds a complete propose, execute, observe,
+and adjust cycle, which is what we typically see with standard harnesses out there.
+It proposes a solution, executes, observes the results, and adjusts for errors. Our previous
+harness cannot do that, or rather, the current harness that we have cannot do that. Another
+thing is that the agent's failure mode will shift. The agent's failure modes shift. Now,
+in the previous chapters, if our model describes a bad plan and executes it, there's no way to
+offer feedback. You just say, yeah, here's what I wrote. Yeah, this is what I this is what I found.
+But once we implement our bash tool and our react button in this chapter,
+if we run the command that gives an error, or we run a command, like say a command is to search
+for a file, and it sees that there's no file like that, it will return that error to return errors
+like no such file or directly found. And our harness will be able to read this failure,
+these failures are now observable, it will read this failure, the agent will see the standard
+error or the standard out or exit code and react to them, it can now react to them. So our failures
+are now observable. And failure with feedback is our an agent learns to try something different.
+Third, our feedback loops can now close our feedback loops can now close. This is the first
+time we're going to have this cycle running, sorry, this cycle running and closing. This is
+the first time we have an action step where the agent runs the command, an observation step where
+the agent sees the commands output, a reasoning step where the agent decides what to do next
+based on what it observed, and agent takes the next action, then the agent adjusts and tries
+something again. This is the main reason for the react loop that is going to be coming after we
+implement our bash tool and implementing our bash tool is what we're going to be doing in the next video.

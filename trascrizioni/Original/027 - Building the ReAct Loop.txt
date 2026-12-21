@@ -1,0 +1,186 @@
+So in this video, we're going to be implementing our React loop pattern,
+which is kind of due at this point. So we're just going to jump straight into code. I'm sure you
+have heard me talk about React over and over. And now you just want to see it in action. So
+we're going to be implementing everything about the React pattern in our agent.py file. So first,
+let me get the system prompt wrapped up. The first thing we're going to do is to introduce
+two things. We're going to introduce two constants. First is our step budget.
+First is our step budget. The step budget is necessary because we need to tell our loop
+the maximum amount of time it is to run. We tell it the maximum amount of time it is to iterate.
+So we don't have infinite loops. We don't just keep raking up views from our model provider.
+We need to be able to set a limit so that if it takes like, let's say 25 tons,
+we set a limit at 25 tons, just stop there and give us what we have at that point. Then we can
+continue. The user can probably prompt with the result that comes out and we can continue from
+there. So first, let us bring that in. Let us bring in our step budget. Good to bring it with
+all the documentation you need to follow along. Let me find model. Yeah, just after here,
+just after all the model logic, let us add our step budget. So we're setting it to 25. If you
+feel something higher is appropriate for your project, you can do that. If you feel something
+lower is appropriate, do that also. What is the maximum number of two call rounds per user ton?
+When hit, the harness forces the model to summarize what it did and hand control back
+to the user instead of letting the loop run indefinitely. So very, very important for our
+design. The next thing is we're going to be bringing in a standard system prompt for our
+call to the model when it hits this step budget. When it hits the step budget, we want to have a
+standard system prompt that will go into our model and tell it, yeah, you've hit the step budget,
+describe what just happened to the user. So I'm just going to put that under step budget.
+And it says the synthetic system message injected when the step budget is exceeded.
+It tells the model why it's been asked to stop and what shape the response should look like.
+So this is what the prompt says. It says you've reached the step budget for this ton,
+25 two calls. This should not be hard-coded, but we can just leave it for now. Do not make
+any more two calls. Instead, respond directly to the user with one, what you accomplished in this
+ton, two, what remains to be done, and three, what the user should ask next to continue the
+walk. You need to guide the user also on what next they should prompt. So your response will
+be the final message for this ton. The user will reply to it and you can continue from there. So
+we want continuity. We want it to package the message in a way that it hits the user to enable
+continuity of the operation. So we have those two in place and we can embed system messages.
+As we've seen with our agents.md, we can have multiple system messages within our
+prompt. So that's very, very fine because this is also going to be going in as a system message
+when our step budget is hit. So we do that. And the next thing we're going to do is that we're
+going to rewrite the dispatch code, the dispatch code. So first we're running this loop. We're
+getting the user input. We are checking it for exit commands. We're checking if it's not empty.
+Then we append it to our history. That's after we have already added our system prompt and our
+agents.md here. We add it to our history and we fire the call to the model. Now this is where
+the dispatch point starts. This is where the dispatch point starts. This appending of the
+user message. So this is where the dispatch point starts. So what I'm just going to do
+is that I'm going to bring in our full react loop. So I'm just going to copy everything from here.
+From messages append, down, down, down, till, yeah, where is that? Where do I have it?
+I see, yeah, to this assistant message point, just before the assistant message sections,
+just before the assistant message blocks. So everything down here. So from the message
+appending, from appending the message, sending the request, down, down to before the assistant
+message section, because we're going to treat this too. We're going to paste that and let us
+walk through our new shape. Let's walk through our new shape. So what we'll do is this. So we
+already have the loop that is running. We already have the loop that is running for the user session
+and we'll only exit when the user types one of our exit commands or uses control C or something.
+So for the full react loop, first we append our message as we did that didn't change. That is
+fine. Then we start our step count. Step count equals zero. We initialize our step count. Then
+we start another while loop. Start another while loop for our requests. That's a multiple request
+that needs to be going through the multi-turn process of calling the model over and over with
+our message history. So first we fire in our request. We send our messages. We get all our
+tools from the registry, which now includes our bash tool, as you may have guessed. Then
+we get the response back. We get the response back. Now we check if we have two calls. Do we
+have two calls? If we don't have two calls, we break out of this loop. That means we have a
+textual response and we can just respond to the user immediately. So if we don't have two calls,
+we break out. We also check, have we hit our step budget? If we have indeed hit our step budget,
+we would append that system message for hitting our step budget. That is the budget hit message.
+We append it and we make a call to our model to give us a final response at that point.
+We make a call to our model and we get our message back. We get our response back. If not,
+if we have two calls and we have not hit our step budget, we simply just append the message.
+We append that message that we got back and then we check the message. We loop over the two calls
+in the message because now we know that we have two calls. So we loop over the two calls in the
+message. We do the normal processing. We load the arguments. We use the registry to dispatch
+the two calls and we append the result as a two message into our history.
+And we increment our step count. We increment our step count. So that's what we keep doing
+inside this while loop. That's what we keep doing inside this while loop. And we can only break out
+if we now have a textual response that we have no more two calls or if we hit our step budget.
+Break out if we hit our step budget two. So those are the only
+ways we can break out of this loop, this react loop. This is the react loop. It would reason.
+It will come down here and act. Reason again. Act again until there's no more action and it
+will just pass us the final message. So once it breaks out of that react loop, we're still inside
+the agent loop. We're still inside the agent loop here. That's the assistant text part. We're still
+inside the agent loop here. But because we now have a react loop, we don't really need this guy
+again. There's no text response used tool only. So we need to process this in a different way.
+So the first thing we're going to do is first I'm going to get rid of this
+comment and I have an update to this. Let me just put that here. Now this is what we want to do.
+So after the loop, message.content should have real text. If it doesn't, something unexpected
+has happened. That is a rare API edge case or a bug in the loop termination or maybe your credits
+have just run out. So raise loudly rather than silently substituting a placeholder. Silent
+fallbacks add real problems. And we're exactly the problem we faced in this video, this 3.3 video
+where we did a non-content walk around. But now we need to remove that. So first, assistant message
+would only be message.content. But if there's no content at all,
+we want to raise an error. We want to raise an error to the honest. So there must have been
+something that happened on the API, just as we described here. Or like I said, probably your
+credits ran out. So we'll just say loop terminated, but message.content is empty. This shouldn't
+happen. Check the API response and determination logic. So we have assistant text still fine here.
+We append it with the role of assistant. There is assistant text. That's all good. And we print out
+our agent response as usual. So now there's no more, no content, only tools called stuff. We
+don't have all that again. So that's good. Now we have our React loop in place. Finally, let us run
+the agent now and see the difference. So I'm going to bring the agent back up and say python
+honest.agent. And this time we're going to run a few demos. We're not just going to run one demo.
+We're going to run a few demos. The first demo will be looking at how it can run a chained
+exploration in one turn. It chained exploration in one turn. Wanted to do two things at the same
+time. That's just what I'm trying to say. Wanted to do two things at the same time and not eat
+that our usual two limit stuff that we've been dealing with in the past sections. So we'll ask
+our honest, what Python packages are available on this system that might help with JSON processing?
+So just check and tell me, just check and tell me. Now for this, it will force me to make a plan
+check, which is a two call. Then it will have to tell me. So it will have to do more than one task
+and yet give me my result without hitting that two call limit or model call limit issue that
+we had before. Does it enter? Yeah, I just noticed I didn't spell check correctly, but
+yeah, I can ignore that. It says no JSON related packages are currently on this system. Interesting.
+That's quite interesting. I'm using a very clean system here, so that is definitely expected, but
+you will most likely get a different result. You'll most likely get a different result.
+It can show you things like Pydantic. It can show you things like the JSON,
+binary and stuff. It will just check your entire system. By the way, this is going to have access
+to all the packages installed on your system, not packages installed in the workspace,
+all the packages installed on your system. Let's do something more interesting. This one was a bit
+underwhelming. Let's first go to our workspace and just delete the whole thing. I'm going to delete
+the workspace so we can start fresh. I'm going to exit out of this harness. That's good. So we
+deleted our workspace, exited out of our harness, pull it back up. And this time, let us give you
+something where it will definitely have to plan, execute, observe, and probably adjust if it's not
+correct. We're going to tell it to write a Python script and show us the output, similar to what we
+did in the previous video, but we hit a step budget with that. Now, this guy should be able to do it
+in one single request. So say write a Python script, name it fib.py that prints the first
+10 Fibonacci numbers, then run it and show me the output. Then run it and show me the output.
+It is to write the file, run it, and display the output. That's a bunch of stuff. And if it gets
+it wrong, if it doesn't get something correct, it will have to fix it by itself. So let's see
+what that does. It'll take a while. Now, by the time we get to observability, we'll get to start
+printing out the process. So you start seeing what is happening under the hood. We might even
+do that before we get to the observability section. But that's why we just still stick with
+everything hanging, then the harness will just respond. So here it says the script has been
+created and run. The output of the first 10 Fibonacci numbers is what is currently displayed.
+What's currently displayed, which is awesome. Run all that. We didn't have to
+reprompt it to show us an order or reprompt it to run it. It did all that in one single turn.
+With a React loop, the only time the harness will pause in between a process is when there
+is some information that it needs to perform the operation, but you have not provided it.
+That's the only time it would prompt you to give it information so that it can proceed.
+Let's give you something that would make the harness reprompt us. Yeah, let's give you
+something that would create that kind of scenario where we are prompted to provide
+an information that we didn't provide before. We're going to say write a Python script.
+The Python script should be named configreader.py that reads config.json from the workspace.
+By the way, as you may have guessed, we don't have config.json in the workspace,
+and we're not going to put any there. So it reads config.json from the workspace
+and prints its keys. Print the keys inside config.json. So that's what the Python script
+should do. It should read config.json and print the script. Now, let's set it to run it. Then
+run it. So I'm going to hit enter. And as you can see, it starts the process. Then it tells me
+it looks like the config.json file does not exist in the workspace. Would you like me to create a
+sample config.json file for you? Oh, yes. Oh, yes. Create a sample. Yes. Create one. You see,
+it didn't hit the step budget, but it realizes that, yeah, I want to perform this task,
+but I don't have this file that you're referencing. So can you provide it or should I create one?
+Yeah, create one. So I give it the command to create one. And now it has everything. And it
+says the script executed successfully and printed the keys of config.json, which are these keys.
+These are the keys it printed out. Let's check our workspace to see what we have.
+So we have config reader.py. This is the script that it wrote. And if we open config.json,
+this is what we have, which is a dictionary. The dictionary of the set of keys, key one,
+key two, key three. Awesome. Now let's demo another workflow. Now this workflow, we want it to
+not only use bash, but also use some of the tools that we have. So we're going to put it aside and
+put this up. That doesn't do anything for us. Let us exit.
+Let me clear this. Pull this up. Okay, good. Gives us more room. So let's just bring our
+harness back up. By the way, you don't need to bring your harness back up
+to do what we're about to do. I just wanted to have this command line bigger. Yeah, that's just,
+I just wanted more screen real estate. So let us run this next demo that is going to make use of
+some of our tools, some of the tools that we pre-designed, like write, like list,
+and also use the bash tool. So we're going to say set up a small Python project in a folder
+with the name hello world. You put everything in a folder with name hello world, then create
+pyproject.toml, a source folder, source folder, a hello, let's say, and a hello world model,
+and a hello world model. Run it to verify and commit. Yeah, now this is, this is a stuff.
+Set up a small Python project in a folder with the name hello world, then create pyproject.toml,
+a source directory, and a hello world model. Run it to verify and commit. That's a lot of actions.
+That's a whole project. It's going to create a Python configuration file, it's going to create
+a source directory, it's going to write a hello world model, run it and verify it and commit it.
+And we are not expected to hit the step budget. We're not expected to hear, yeah,
+no tools was called and all that. It to do everything in one shot. And if you look at
+the request, it doesn't really need anything from us. So no need to prompt us. But who knows,
+something might come up. So let's run this. That will take a couple of seconds.
+And yeah, it returns with a response. Says the hello world project has been set up with a
+pyproject.toml, a source directory, and a hello world model. The program successfully ran or
+successfully printed hello world during execution. And the changes have been committed. Nice, nice,
+nice. Let's say this. So here's our hello world project. Look inside, we'll see our pyproject.toml
+that we created here. As you can see, it requires poetry. And the Python version is set to a
+minimum of 3.8. Then we open the source folder, we'll see hello, the hello world model, I just
+named it hello.py. Sometimes it might name it hello world.py. We open that, we'll see our model.
+And it says it printed hello world, which is exactly how it wrote it here. We look at our
+command line, it says successfully printed hello world, the same way it was written here,
+which is simply fantastic. Yeah, we can see that it has used different tools,
+use our write tools to our file system tools to write a file, use our bash tool to run,
+use our git tools to commit the project. And it's just simply awesome. Let's ask it to show
+us the git history. Show us the git history. You see? Yeah, it says set up hello world project
+with pyproject.toml and hello world model. Awesome. Simply awesome. So our react loop shape
+is in action. And we can see how seamless it is now making our agentic operations to flow,
+no longer have those two call limits, and we no longer need to hold our honest to the finish line.

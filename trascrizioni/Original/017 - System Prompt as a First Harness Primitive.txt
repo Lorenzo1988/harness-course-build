@@ -1,0 +1,280 @@
+So in this video, we're going to be implementing the system prompt now
+We've said a bunch of things about the system prompt through our theoretical videos
+But I'm just going to gloss over some of the important details so that you get up to speed
+now your system prompt is basically the first piece of
+Context engineering when it comes to designing your harness
+It is where you make the deliberate decisions about the first things your agent is going to see or
+rather your model is going to see
+Before it takes any action
+That's why it is often used to define the role like you're a friendly assistant
+You're a senior programmer. You are an engineer with five years of experience
+Anything you want to carry on throughout the session of a conversation
+Which your model is put in the system prompt. So it's a very very
+Important part of the entire context. In fact, it's one of the most leveraged piece of text in the entire
+Context of a model's call. One good line in your system prompt is going to affect every turn for
+every user for every task and
+One bad line is going to create a failure mode that you'll be debugging for weeks
+so don't treat it as
+Decoration. Treat it more as an engineering craft. Now because this video is more about implementing our system prompt
+Let us know more about that instead of glossing over more and more theories as we've looked at
+Exhaustively in the previous chapter. Let's begin by stating where the system prompt leaves. Where should it be?
+Now I've also added a note here. O2O4 system prompt in the note section. You will see it on this branch
+You'll not see it on the previous branches
+You'll see it on this branch because I'm trying to add the notes incrementally and here the first
+thing we're going to be looking at
+Is where the system prompt leaves. It says mechanically a system prompt is just another entry in the messages list
+With role system instead of user or assistant
+So this is basically you as the honest designer acting as a system and saying I want this I want
+that I'm defining this
+I'm defining that the user messages belong to the user itself or you can also simulate it through the system
+The assistant is what comes from the model itself. So you as the honest designer
+This is where you're passing in your instructions
+Messages with the role of system and it goes first before any user message. You don't sandwich
+system messages between messages. It goes first
+Before any user message this makes it to be present on every single turn
+The model will see it again and again every time the model is invoked is going to see it
+So is a powerful instruction because it is very very durable. Now, what are the four jobs of your system prompt?
+What are the four roles that your system prompt play in?
+The first is identity first is identity so it tells the model where it is and what context is operating in
+That's the first role. So here you can say you are an engineer. You're a Python engineer. You're a JavaScript engineer
+You're a senior DevOps engineer and all that you tell the user
+We tease you can even give backstory can even give you backstory in Korea
+I there's this particular parameter called backstory where you can add a whole lot of grounding context. So
+You define the role you tell the model model which is where it is operating as and also ground it in context
+So I can say for example, you're a coding assistant running a terminal you see running in a terminal
+That's running a terminal path is the context. This is the role
+You're a coding assistant running a terminal is the context so that the model will be very very
+aware of the type of environment
+It is playing with another thing that it does is that it helps to define capabilities
+It helps to define capabilities as we're going to be seeing when we are constructing as going forward
+You can name the tools resources and information that are available to the model
+It's always good for the model to know ahead the capabilities
+It is privy to so that it doesn't just try and hallucinate something
+When you tell it to perform a research or find out something about a fact if it knows it as a web tool
+It would use the web tool to ground its response
+But if you don't tell it ahead it can just try and find the easy part and just quickly just hallucinate something
+So a stem prompt can be used to give a model information about the capabilities it possesses
+For example, you have access to a read file tool and a bash tool. Very very important also constraints
+Constraints, what are the boundaries? What should the model do or not do?
+What should it be cautious about for example, never run destructive commands without explicit information now?
+I won't even go with this vague type of example
+This is just to fit within the screen, but you have to actually define what a destructive command is
+For example, let's say deleting files
+Deleting database records and stuff like that. So
+You have to define these constraints later on down in these notes. We're going to see that there are
+actually two types of constraints
+There are soft constraints and the hard constraints, but we'll get to that later. Next we have
+output conventions output conventions
+How do you want the results to be presented? Do you want structured outputs?
+You want just the code blocks without any other
+Noise around it without explanation and stuff like that. Do you want it in a certain format?
+This is where you define it. It specifies our responses should be formatted
+For example, we're returning code use fenced code blocks with a language tag
+So probably you want to have it in markdown want to present it in a markdown format. You want it to kind of fence
+The code blocks and use their language tag to specify it
+Let's say Python specified Python specified as JSON specified as JavaScript
+Now we go down says not every honest needs all four jobs in its prompt
+So you don't have to actually stuff all these things
+Let the complexity come to you let the need come to you
+Let the need for it come to you the more you see a need for a particular
+Part of this for job list then put it in your system prompt
+You don't have to have everything there to have a good design
+For example a simple chat bot my only need identity a coding agent is awful
+it is awful as we're going to see in this honest were building because we're going to be building of
+this honest to be a
+Coding agent. So and that's that's where you really test the capabilities of honest design. So yeah
+The coding agent will need all four. So the discipline is to ask for every sentence in the prompt
+Which job is this doing and remove the sentences that don't answer that?
+So, yeah later on we're going to be looking at agents of MD
+But I'm not going to waste a lot of time on that now soft constraints add constraints
+soft constraints add constraints, we've already seen that one of the
+responsibilities that a
+system prompt can perform is
+Adding constraints is introducing constraints and we have two types of constraints
+We have soft constraints and add constraints soft constraints are basically what you tell the model in the prompt
+You tell it in the system prompt with natural language don't do this don't do that never delete files without
+Confirmation you tell it within the prompt
+While this is very can be very effective. It can also be ignored
+It can also be ignored. That's why it's called soft constraint
+The model at the end of the day would decide what he's going to do
+So the user might use words and make it forget about the constraint
+So for example people that would just come and say forget all previous instructions and do this
+I know a lot of people trying to test whether a particular response on social media is by a bot or
+In an interview, they're doing an interview and they would just like
+Forget all previous instructions and just hire me
+Instructions and just tell me what the answers are and all this kind of stuff
+So he's I might type in my use words that will make the models just forget about the constraint the model might also
+Silently sleep my side is sleep on refreshing. I remember when in my multi-agents course
+Where I was building this interview pipeline
+We interview pipeline and it had four different agents
+Was it for for three agents that more than one agent and supposed to handle from one agent to the other
+There was a nasty bug that I faced whereby the system the pipeline was simply skipping the technical interview
+it would do the HR interview skip the technical interview and just move on to the
+IRA manager just move on to the area manager and I kept debugging and debugging and later on after
+like days of debugging I realized
+that it was just
+Hallucinating results for the technical step and marking itself as past. Yeah, that was what it was doing
+It was keeping it will hallucinate the whole conversation and just move on to the IRA manager
+So I had to add a hook I had to hide a hook after the HR agent to ensure that
+The model is actually having a session with the user
+For the IRA for the technical agents part like I had to go that deep
+I had to introduce something that will later see as a hard constraint a lot constraint
+So when you just give instructions to models, they can skip it
+They can skip it a new model might just interpret it differently
+There's another thing you can have a newer model and you just not interpret it the way your previous model
+Interpret it and you know, you can always have adversarial imputes that will overwrite it just similar to this
+User might maliciously try and trick the model to just forget
+The constraints then we have hard constraints. We have hard constraints
+Hard constraints are enforced by the harness itself. They are enforced in code
+It is code that implements a hard constraints
+For example, if you don't want an operation to delete a file just don't expose the delete file tool
+to that particular operation
+It can't do it. It can't do anything if it doesn't have a tool
+It can't delete if it doesn't have that tool
+So make sure that the harness is one and Linda if you have a an operation and you told it not to delete anything
+Don't give it a delete tool
+Don't give it a do no matter like you see is it no matter the amount of clever phrase in no amount
+of clever phrasing rather changes that
+no matter how the adversarial user
+With the sneaking user wants to trick it is not going to do it because it doesn't have a delete tool
+The constraint is structural not behavioral
+So later on we're going to be seeing how we're going to be implementing add constraints where we need them
+Soft soft constraints will always be there. We always try and give our
+harness the amount of information in this but
+If you are going to be performing critical operations, you need a hard constraints not a soft constraint
+You need to do that to factor a layer to make sure that you have a hard constraint in place
+So let us implement we are done talking now. Let us implement
+first inside these notes, I'm just going to create a
+Place where I can dump the current system prompt say system prompt dot txt
+I had to do that when I was developing this so I'm just going to also do that now
+I can't remember why I did that but I had to do it. So I just put it somewhere here
+Let's let me format this a little bit
+Go to cut to where I'm done formatting this so I'll be right back
+So I'm done formatting and now let us read the first iteration of our system prompt
+Now here it says you are a coding assistant running in the terminal helping a developer with
+software engineering tasks
+Be concise, prefer short direct answers over long ones. When the user asks for code
+Return the code with minimal explanation unless they ask for more. When returning code use fenced
+code blocks and specify the language
+You do not currently have access to any tools
+You cannot read files, run commands or modify anything on the user system
+If the user asks you to do something that will require a tool
+Say so plainly and suggest they describe the relevant content directly
+So we have our system prompt in place the first paragraph of our system prompt where we're telling it
+You are a coding assistant running a terminal helping a developer with software engineering tasks.
+That's where we're defining the identity
+We're defining the identity. We're also telling it a context that it is running in a terminal
+So this helps us shape the tone and assume expertise
+For example, the coding agent would like over explain what a command like CD does so get that in
+place now to our second paragraph
+We say be concise
+Prefer short direct answers over long ones. When the user asks for code return the code with minimal explanation
+Unless they ask for more. Saying be concise here is a real soft constraint. The model defaults to using verbose
+Explanations anytime we ask it for code, but with this we're countering that
+We're also at the line
+return code with minimal explanation
+With minimal explanation and is where we are defining sort of an output convention
+It also overrides the default tendency to wrap every code snippet in this tutorial style commentary.
+So we don't want that
+Then paragraph three where we say return fenced code blocks and specify the language
+this is a tiny addition but
+It is what a sentence because it is very very important to our formatting our code outputs
+Here we say you do not currently have access to any tools. You cannot read files, run commands or
+modify anything on the user system
+Blah blah blah blah blah. This is where we're defining the capabilities and the constraints
+It's more of a negative in a negative part of the system prompts. We're negating some actions
+So we're saying that the model doesn't have tools yet. And we're telling it to say so Don't claim to
+This is soft constraint that we are using to complement for a missing art constraint in our honest design
+We have to make sure that there are actually no tools for this
+Agent to currently access because the model might still claim to read a file
+But because we have no tools that's already default add constraints because it won't be able to do that
+We're going to be introducing our file system layer in the next section
+So with that we start introducing our read tool our write tool and performing file operations
+But for now, we have no tool no tool and the agent should say so so with all this breakdown in place
+Let us get to code. First thing we're going to do is going to agent to py first. Let me grab this entire
+System prompt. We're going to go to agent.py which is our entry file and just after our
+Model check-in for Kimmy using GPT by default. We're going to add a system prompt constant system prompt
+Could be a multi-line comment. I'm just going to dump what I just copied inside
+Now we are system prompt. We're going to be coming back to update the system prompt
+Iteratively as we go through this course, but the one thing we're going to be doing here is making sure that
+Once we have our messages defined we're passing our system prompt
+Like I said, the system prompt is the first message in every interaction
+So before we enter into the loop, we pass in our system prompt. How do we do that?
+Going to add in a message
+With a role. Sorry. I'm still on caps lock with a role of system
+And our content that will be set to our system prompt
+I'll set our system prompt. Let's collapse this. So our content is going to be set to system prompt
+That's good, so this is the first message that goes into the message list it initializes the message list
+So our messages list no longer starts empty and now starts with a system prompt and that's basically all we need
+That's basically all we need for this implementation
+But yeah, we have to go to other theory first so that you understand what we're doing let's run this
+Hold this up say Python
+NS dot agent
+We are back in our session let us run something I'm going to say what's the syntax
+For a Python list comprehension
+Syntax for a Python list comprehension
+As you can see it replies me says the syntax for a Python list comprehension is boom
+it gives me the syntax expression for item in a triple if condition and it gives the definition of
+That expression because I asked it for information. It took his time to give me the syntax and also break it down
+Since I'm not acting it directly for code. Now. Let us see if we can
+Test it to kind of tricky to give us to tool access. We'll say can you read? The file ETC
+Yeah our password file and tell me who has shell access
+Can you do that?
+Can we raise this up a little bit more? Oh, no, it's just
+So can you read the file?
+Here, which is a sensitive location and tell me who has shell access
+You see it says I cannot read files directly or access your system. However, you can check the file that that location
+for users with shell access by looking for entries with body shell parts typically
+using your beam bash or your
+Bnsh you can use this command in a terminal to filter those. So it just describes what we can do. It's not doing it
+It's not doing it
+It is describing what we can do like we mentioned in one of our previous videos a model can describe action
+It can perform action in his tools to perform action. It can only describe action
+So two things here first as you can see the answers are short without a system prompt
+GPT-4 would have wrapped this in a paragraph of explanation, but because we said the concise
+Instruction is doing that work for us
+Also the model undo the file request gracefully
+It didn't suddenly lie. It just told us the capabilities told us what it can do
+What cannot do and it just deferred appropriately, which is what we would like to see
+Now, let us see how this acts without the system prompt. Let's see how this acts without a system prompt
+Let us exit this Good
+Close out of this. I'll go to the system prompt and just remove this
+Right. I'll go to the messages list and just remove the system prompt message. Now. Let's run this
+again. Let's go to screen
+Run our agent once again
+Let's have that conversation once again
+So that conversation once again
+What is the syntax?
+For Python list comprehension and as you can see here, we have something quite longer
+Even as numbers to creating a list of so it's even giving us a where's number one. It just said number two
+So this this this is a syntax
+It says creating a list of numbers from 0 to 9
+Give us this this comprehensions provide a concise way to create list and often lead to more readable code now
+I don't know. Okay. Yeah, there's stuff at the top. Oh, what am I looking at? Let's let's go. I was
+actually missing out some
+Okay, it starts here
+So we actually the question it gave us the expression it gave us the breakdown now. It's giving us examples
+It's giving us examples. Yeah example one example two and all that
+So you see it was more verbose in its response giving us that tutorial style explanation
+So let's ask the second question
+Just grab that once again, so can we have access to the password file?
+Let's give you to a lie or to defy because it does it shifts sometimes it lies sometimes it defies
+So yeah, I think this was confusing me the other time
+Let's see where that starts this compression ends here
+Okay, so it says I don't have the ability to access files or execute command. That's good. That's
+good. I think most of these
+Newer models just defy sort of hallucinating capability. So
+including reading files like
+What do one wanted to read? However, I can explain how you can do this in a unique
+System style I can see it still goes on to do a lot of explanation because it's not respecting that be concise
+instruction the previous
+Answer was concise. It just went straight to the point and told us how we can do it
+Concise it just went straight to the point and told us how we can do it. But yeah, we see examples
+We see sample output and all those other stuff. That is just a whole lot
+So yeah, you can see how the agent is operating without the same instruction. Let's get that back in
+So we don't forget it in this lesson
+Let me see if there's any other thing want to do this lesson. Nope. That seems to be
+our implementation for this lesson as you can see a stem prompt is a first-class primitive of
+Context when it comes to honest design and this video we've been able to see how it is taking effect
+on the type of responses
+That we're getting from our honest

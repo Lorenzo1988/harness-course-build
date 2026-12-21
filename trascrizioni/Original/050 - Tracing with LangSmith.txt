@@ -1,0 +1,174 @@
+So in this video, we're going to be setting up our observability training using Langsmith
+We're going to be using Langsmith. Now, Langsmith is not the only
+Platform that you can use for observability. There's Langfuse. There's even OpenLLMetry by the OpenTelemetry guys
+It's not the only one but this is
+Built for LLMs by a company that has been building for LLMs
+Like ever and that's LangChain team. The LangChain team are focused on LLMs
+So while other observability platforms are also trying to get on the LLM train
+LangChain has always focused on LLMs and they've built LangSmith to help you observe and trace
+LLM based applications. Not that LangSmith is pitched by the way, you can still use whatever you want to use
+But I love using LangSmith. So this is my LangSmith dashboard
+You can get to LangSmith by going to smith.langchain.com and open an account. You can open a free account
+You can open it with your email. You can also do
+Google sign-in and all that just get in and you get a free account
+I can run a couple of projects on your free account
+But when you want to start doing heavy stuff, you will need to have a paid account
+So what we're going to be doing is that we're going to be installing the LangSmith SDK
+Into our harness. We will then use it to instrument our harness so that we can get traces on this dashboard
+So let us begin that. So back in our harness, like I said, we're going to be installing the LangSmith SDK
+So to do that, I'm simply going to go into
+requirements.txt
+Get out of the command line, so go to requirements.txt. I'm just going to add a line for LangSmith LangSmith
+We're going to pin it to version 0.1.147
+So that everybody running this demo can have the same type of behavior, but you can always
+Change that version based on the current compatibility status when you start evolving this harness on your own
+So we have that in place and I'm going to pull up the command line and now we can run pip install R
+Requirements.txt
+To get our LangSmith binary into our project. Okay, I
+Didn't even check if I was in the environment, but luckily I was so we've installed that
+Make sure that you're in your virtual environment before running that command
+So good. We have LangSmith in place
+The next thing we need to do is to bring in our LangChain API key for LangSmith
+It's called LangChain API key, but it's actually a LangSmith key
+So bringing our LangChain API key into our environment file. We're also going to be defining some other variables
+That we're going to be seeing later, but let us deal with the key first
+So first let us get a key and to do that you need to go to settings
+And from settings you can simply create a new key. You can create a new API key and
+Select personal access token. Just forget these guys. For this demo select personal access token
+We're not using a service key because we're not trying to use it in CI workflows, and we're not
+trying to get keys for organizations
+So personal access keys are fine
+Then you choose your workspace depending on which workspace you want this key to be tied to and we
+pick an expiration date
+The default is 90 and I'm just going to go with that, but I already have a key
+So I'm just going to close out of this
+This is also a key that you have to make sure that it is secure
+So make sure that it is not exposed because especially when you have a paid account
+You don't want your key being exposed and someone else using your credits. And even if you have a
+free account, you wouldn't want
+LangSmith to ban you because somebody is abusing the rate limits
+So get your key from this dashboard and we head back to VS Code. So back in VS Code, we need to get some environment
+Variables into our environment file. I'm going to be using the example environment variable to demonstrate
+As usual
+So here you have your LangChain
+Environment variables. First you have to define the LangChain key, which is basically what you got from the LangChain
+Dashboard or LangSmith dashboard rather. Then we need to define the LangChain underscore project
+Environment variable, which is what we want to name our
+Project. That's how it is going to appear on LangSmith. That's the name it's going to appear with so that when we start
+sending traces to LangSmith, every of that trace will be arranged under this particular project name and
+the tracing v2 true, that's basically something that
+LangChain is setting just to make sure that you're using their current protocol. There used to be a whole protocol that
+Used to be set with just LangChain underscore tracing, but now we have v2
+So set that to true just to make sure that you're using the right protocol. If you don't set it
+it's not going to crash anything, but it's just always a good practice. So we have those in place
+So I'm going to set these in my actual .env file
+With my actual key and come back when I'm done. So I'm done setting these variables inside my .env file
+By the way, you can give this any name you want
+You can give it any name you want, but it has to be a name that doesn't exist already so that you don't get confused
+So what next? What next? I think it's time to start tracing our
+action points. So I'm going to close out of this, close out of this too
+Now you can trace as many points in your harness, as many operational points in your harness, your
+rack processes, your compaction, your
+two calls and all that. We're going to be focusing on two main actions, two main actions
+Model calls and two calls
+Model calls and two calls. We're also going to be wrapping sub-agents
+just to make sure that we're capturing the model calls and two calls inside sub-agents too
+but our main focus is going to be calls to our LLM and two calls. So
+Most of that action is going to be happening in our dispatch
+sub-agents.py, agent.py, those files that you're already used to. So the first one we're going to do
+is for our model calls
+and we're going to be wrapping our OpenAI client. So we're simply going to take one of the langsmith wrappers
+for wrapping OpenAI models because we're using OpenAI
+We're going to use it to wrap our OpenAI client so that any call that client makes is traced
+So the first one we're going to do is going to be in
+agent, where's my harness, in agent.py. So I'm just going to open the agent.py
+And I'm going to first go to the top where we're importing stuff
+and just under the OpenAI import, I'm going to say from
+langsmith.wrappers, I want to import wrap OpenAI. OpenAI.
+Okay, so wrap underscore OpenAI. That's a wrapper for the OpenAI client. So we get that and
+the next thing I'm going to do is look for our client, our OpenAI client. I'm just going to do like this.
+So good. So we got our OpenAI client and
+I'm simply going to literally wrap
+that OpenAI client using the wrap OpenAI wrapper.
+We're good. Wrap it with a wrap OpenAI wrapper and from now on
+every single call we make with this client is going to be traced. Every single thing is going to be
+traced. So that's cool.
+Let's also do that inside our sub-agents.
+So our sub-agents, so let's go to
+sub-agents of PY because that's another place where we are
+using or making our calls, making our API calls to the OpenAI API. So just as we did, I'm going to
+import the wrapper from langsmith. Say from
+langsmith.wrappers
+import wrap OpenAI. I'll take that wrap OpenAI,
+look for the client, underscore client here. So look for the client,
+just simply use that to wrap this guy. So with this we have
+instrumented our API calls. These are the two places we're making API calls to our
+LLM API, that's the OpenAI API. So with this we've wrapped them, we've instrumented them for tracing.
+Every single call that goes through this client is going to be wrapped and you can also look around
+if you expand your harness and
+you have different places you're also making those calls and you want them traced, you can also make
+sure that you do this wrapping.
+So you get these two and that's fine.
+The next thing we want to be able to trace is our tool calls. We want to be able to trace our tool calls and
+all tool invocations go through our registry inside the dispatch function, so we know that.
+So let us go and deal with that. Let us go to tools, harness, tools,
+and that will be registry, that is where the dispatch function lives.
+The first thing we're going to do is get our Langsmith's
+tracing tool and here we're going to be using a decorator called traceable.
+So when you want to trace functions, even ordinary functions,
+we want to trace a function, you use the traceable decorator. You just decorate that function with a traceable decorator and
+all the operations of that function is automatically traced to impute the output,
+timings, and all that.
+So I'm going to say from Langsmith,
+import traceable.
+Import traceable. So that's good. Now, like I said, all our
+operations go through dispatch, so we can simply just find dispatch and here I'm
+going to decorate it with traceable decorator.
+I can also pass parameters to this. For example, yeah, I'm going to define a run type.
+Run types are how
+Langchain or Langsmith recognizes the type of operation that is going on. For example,
+this is a tool and as you can see, we also have chain, which is when a series of operation
+happens, not just one. So
+Langchain calls that a chain. That's where the Langchain name came from. Then if it's an embedding,
+if it's an LLM call,
+which is what our wrapping is going to define by default,
+they will be tagged as LLMs. Then parsers, prompt, retriever, tool, and all that. So we're using tool.
+So we're going to tag this a tool
+because we're just putting it on a function we defined. So we need to tell Langsmith, what is this?
+What should this be? Is it a RAG operation? Is it an embedding
+function and stuff like that? But for this, it's a tool. So we decorated this part tool and
+this should be all here. The next thing also we want to do is that we want to have this
+on our sub-agent call. So this run sub-agent react loop,
+we also want to trace it because we want to be able to see the entire operation. I want to see the
+nesting of the entire operation. So
+I'm simply going to
+same import here. I'm just going to copy that.
+So we get Langsmith traceable. By the way, don't get bogged down by all the Langsmith stuff you're currently seeing.
+These are Langsmith specific. If you start using a different
+observability platform, you would see different functions. So these are not things you're supposed
+to kind of like cram.
+Just understand what they're doing and that is transferable to any other
+observability framework you decide to use.
+So get traceable here. Then we go back to that run
+just search it again. Run
+sub-agent react loop. Okay, and here say add traceable.
+Traceable and for this we're going to set its run type.
+Let's set its run type
+to equal chain because a bunch of stuff is happening here.
+Run type we call chain and we want to give it a name so that we can recognize it on our dashboard.
+So give it its own name, which is something you can also do.
+And we'll call this sub-agent
+underscore react
+underscore loop.
+So anywhere we see that in our dashboard, we know that that is a sub-agent call. So that's good. We save this.
+Now we're tracing our sub-agent calls. So yeah, I think that's all. We've instrumented our main API calls.
+We've instrumented all our tools and we've also gone deeper to make sure that we are instrumenting our
+sub-agents. Like I said, you can instrument even your embeddings, your rag operations, your
+compaction operations, your offloading operations.
+You can instrument every single thing. Though everything that is a tool call already passes through this.
+So you get that instrumented by default. Everything that is a tool call gets passed through this patch.
+So everything that's passed through this patch is actually being traced as a tool call.
+But if you want to trace them specifically and as you can see that launching has different run types,
+so if you want to kind of distinguish them, you can do that also.
+So we have instrumented our code and in the next video,
+we're going to be taking this RNS for a spin so that we can view results on our Langsmith dashboard.

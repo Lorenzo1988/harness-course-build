@@ -1,0 +1,116 @@
+So as it is the tradition with all the sections we've been having so far
+There is always a hands-on task video that kind of ties together
+Everything that we've built in a single demo. We're going to be doing the same for this section
+So we get to see our bash tool run, we get to see our react tool in action
+We get to see the meta tool synthesis, the policy layer, everything operating together in this demo
+Not the bits and pieces that we've been doing so far. So the demo we're going to be having in this
+Video would install a dependency. So we have to allow peep. It would write a solution script
+It will run it and it will print results to our workspace. In fact, it will write the result to our workspace
+So let's do that. The task, let me first, I will clear my workspace. I'm just going to delete the files inside
+That's what I'm going to do
+Going to delete the files inside. I'm not going to delete the workspace itself. I'm just going to
+delete the files inside
+To show you that this works too. Even though the git history is still going to be there
+If you delete the whole workspace, the git history will be gone
+So this works too and also because I want to put a file in here
+I want to put a file in the workspace before I spin up the harness
+So the task in this lesson is going to compute a set of summary statistics from a CSV file
+we're going to create a small CSV file and it's going to figure out how to
+Operate on it and compute the statistics that we wanted to compute from this CSV file
+it will also install any type of dependency that it needs to run this operation and at the end of
+the day it will write the
+stats into a file
+So the first thing we're going to do is configure the policies we want to use for this workflow
+I'm going to get the ones for the allow list. So let's go into the bash tool later on
+We're going to get to see how we can put this type of configuration in a file
+So we don't have to go into the harness code to configure it itself
+We can just configure our allow list and our deny list in a configuration file
+So I'm going to add items for the allow list
+As you can see here, I have language interpreters. You have your Python and your pips
+Then I have basic file inspection tools that the agent want to use for exploration lscat
+WC grep find add until system info tools and also git for sure
+Just in case it wants to perform any operation that any of the tools don't have or it prefers it. So
+Get our allow list in place
+then we also get our deny list in place to
+remove any kind of
+Malicious or any command that can have malicious potential. So rm sudo dd
+mv and mkfs which
+Basically makes a whole file system and formats it so we don't want things like that. So I want to
+deny those Which is good
+So we have those in place to see our allow and deny lists to make sure that you're there for this demo
+Then the next thing we're going to add our CSV file go to our CSV file now the file
+I'm going to just put it in the project. I'm going to create an exercise files folder
+So that any file you need
+To use to pre-populate before
+An exercise will be there. This will be called sales.csv. So the CSV file that will contain sales
+records Sales.csv with that in
+So you can get a file here and get a file here
+For your practice. So to use it here. I'm just going to copy this file and put it in my workspace
+Sorry my workspace Where's paste?
+Paste. Okay. So we have this file in our workspace
+The file is here for you to pick up then you also make sure you copy it into your workspace
+The workspace folder is not part of what we are pushing to the repo because yeah, that shouldn't be.
+So we have sales.csv That's good
+CSV file. Let's look at it again. So it contains sales data
+If we go to the top you can see the month, the region, units sold and revenue
+So this is the month for the sales, the region it was sold, just some generic locations north-south, north-south
+How many units were sold? 120 total revenue is 4,800. So
+These are the numerical columns. That's units sold and revenue and that's what we're going to be
+computing our stats over
+So that's all you need to know about this file. Just a very pretty generic file
+So we have that in place and now we can start the session so we can exit our bash tool
+It already has all the configuration that we need
+Pull this to the side
+Pull this up. Very well
+And bring up our RNS. That's good. Good good
+Now let us write our request. We'll say I've put a small
+CSV file at sales
+dot CSV in the workspace, please compute summary statistics That's count mean median and
+Standard deviation so compute this stats for each numeric column
+That's going to be our sales units sold and revenue columns and save the results as
+Summary dot JSON If you need Any Python libraries install them Good
+So we say I've put a small CSV file at sales dot CSV in the workspace
+Please compute summary statistics that is count median
+mean and standard deviation for each numeric column and
+Save the results as summary dot JSON if you need any Python libraries install them now
+We expect the agent to undo everything. We expect the honest to undo everything. It doesn't need anything from us
+I don't think it should prompt us. So you just undo everything and then we'll observe what it did Let's go ahead
+It's going is going now this might take a a little bit of time not so much but just some time
+Before it returns result because it's doing a lot of things and we don't have
+Logging in place yet to be telling us what it is doing
+so might take a while probably just
+installing things like pandas and writing a
+Python by the way, let us inspect our workspace as that is going on with workspace
+So you see it has written summary dot JSON. It was summary dot py
+We see our sales dot CSV file and everything. So that's all that is going on in the background
+As it's operating and now it has responded. It says summary statistics have been computed for the numeric columns in
+sales dot CSV and saved as
+Summary dot JSON the following statistics were generated count mean median and standard deviation
+Python script summary.py was also created to perform this task
+If you need anything else, let me know as you can see we have the summary.py. Let us look at that first
+So you see it's imported pandas. We didn't have it before
+Because we actually asked it if we have anything that we can use to process JSON and it told us it doesn't have anything
+So it doesn't have pandas too because pandas, I believe pandas can process JSON. So import pandas as PD
+So it does all that and computes what needs to compute count mean
+This is median 50% and standard deviation
+Computed them and it saved them to summary dot JSON. So it ran this script and it produced this summary dot JSON file
+Awesome. Awesome. Is that yeah, we can see count
+See count we see. Okay. I think I need to break this down. Let's say so this is for count
+Then we have for mean median
+standard deviation
+Yeah, I think that's everything
+So we have the count stats for units sold and revenue the main stats for units sold and revenue
+same for median and standard deviation
+Awesome. How awesome is that in one single turn in one single turn if you got out what is to do
+It did it you run it produce the file confirmed. Everything was right and returned a response. That's awesome
+Now yours might not produce the exact thing. The values are definitely going to be the same if you use the same file
+But I might not produce
+For example when I was running this when I was doing the demo and I was running this it created this Python file
+Then deleted it. It deleted it after the whole process. So I think it felt that yeah
+I would Python file is an intermediate process. I don't really need to keep it around
+I just need you some weird or Jason. Yeah, that was what he did
+That's what it is because we didn't tell it to specifically write a Python file and keep it
+So when I ran it the first time when I was preparing this lesson
+It created the file Python file then deleted it after the process
+Was done and left me with this on with adjacent boy here. You see he kept it around get it around. That's pretty cool
+So that is our honest working with a bash tool the react loop our allow and deny list everything working seamlessly

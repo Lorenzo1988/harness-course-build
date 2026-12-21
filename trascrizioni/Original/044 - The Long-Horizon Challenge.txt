@@ -1,0 +1,178 @@
+So in this section, we're going to be dealing with the long horizon, the long horizon challenge.
+Now so far, all that we've been doing is within our context, we've been dealing with long context.
+So a single session grows, grows, let's say, an agent has many turns, many tool results,
+messages are piling up, and we're trying to control that fit into the context window,
+make sure that attention is evenly spread.
+All the failure modes are attention related, because the model needs to focus on what matters.
+And we've already implemented compaction and tool offloading for that.
+These two attack those issues by keeping the context small.
+But the problem we are trying to deal with now is about work that spans more than a single session.
+The agent can start work on Monday, close the terminal, you come back on Tuesday, you
+want the task to keep going, you want it to continue from where you stopped, pick it up
+and just continue going.
+Or even within a single session, the task is very complex.
+And you need to coordinate finishing it, taking it to the end, because the model can
+just say, Oh, yeah, I'm done. I'm done. I'm done. I'm done.
+I'm done at step five.
+And it still needs to go like three more steps.
+So that's the kind of problem that we're dealing with.
+Because we need to be able to give our agent, especially this coding agent, we need to be
+able to give you the task, know that it follows the required steps to complete that task and
+see it to completion. Yeah.
+So following a plan and following it to completion are mainly the main problems that we're trying
+to deal with here.
+And this can compound sometimes you have a long context problem embedded in long horizon problems.
+But like I said, we've already solved the one for long context.
+But that doesn't solve the one for long horizon.
+Because we are perfectly compacting a 60k token session can still make our agent to
+stop a task early and model we think is done.
+Also, if we solve the long horizon and we don't solve long context, we just have our
+sessions piling up and all those failures will just be coming in all those failures
+that we looked at in the previous section.
+So let us deal with long horizon.
+And we're also going to start by looking at a different failure mode that is experienced
+with long horizon tasks.
+The first one is decomposition failure, decomposition failure, and is a problem with how an agentic
+system plans its work.
+So here's the pattern, you give the agent a task, but it doesn't break that task that
+big problem, you give it a big problem, but doesn't break that big problem into workable
+pieces is either trying to do everything at once, or it breaks it into too many pieces.
+So there is a under decomposition whereby you give it a task, let's say build me a REST
+API with user authentication, crud for posts and tests.
+And instead of laying out the components, the schema, the routes, the outflow, the text
+structure, the agent just starts writing app.py, it just jumps and starts writing app.py like
+most of us were doing back in the day, whenever they tell us, go and build me a blog, we just
+open up what was it then Dreamweaver, we open up Dreamweaver, we open up Sublime Text, and
+we just start typing.
+We're so excited about typing code that we don't take time to plan to put pen to paper and plan first.
+There wasn't Notion then and all those kind of tools, but we still had pen and paper,
+we could, but we don't plan, we just rush and start writing app.py or rather something
+.js or whatever, laying out HTML pages.
+So halfway through stuff like that, the agent realizes, oh, I need authentication, then
+it restructures, it adds crud, restructures again, and before you know it, it just ends
+up with this tangled result that shows that it lacks proper planning.
+So that's under decomposition.
+There's also over decomposition, there's over decomposition, whereby you ask the same thing,
+you give it a big task, and the agent will just produce a plan that is so, so broken
+down to granular, like 47 steps. What is this?
+I'm only telling you to give me a REST API with user authentication, crud for post and test.
+What is all these 47 steps?
+And when you take the 47 steps, you start seeing funny things like import flask, create
+app object, add first router, those are subtasks, those are supposed to be subtasks within a main task.
+So that kind of thing can also be a problem.
+Over decomposition.
+Let me be moving my cursor so that you know I'm still here, your screen is not frozen.
+Over decomposition can also be a problem, because each subtask is trivially completable,
+but the agent is going to lose sight of what it means for a task to be done, because done
+is now like 47 layers of indirection.
+So that's another problem.
+Also there's wrong boundary decomposition, it can decompose but it didn't decompose well.
+You give the agent the same task, build me an API, REST API, user auth, crud for post and test.
+Then it says phase one, all routes, phase two, all auths, all authentications, phase
+three, all tests.
+By the time it's writing routes, it realizes that it needs authentication.
+So it has to go and write authentication before it now comes back to, you get it, wrong boundaries.
+Wrong boundary decomposition can also confuse your agent.
+Better boundaries would have been like per resource, like users first, then you complete,
+then posts, then complete, then comments, then complete, so that each slice is fully
+finished before the agent moves on.
+Now how do you solve this?
+What's the way to solve this? Planning.
+We need to add planning support.
+Yeah, we need to add planning support.
+We're going to be introducing a plan.md file.
+And inside that, not to get ahead of myself, we're going to have our plans that the agent
+is going to tick a task list, as the agent is going to be ticking off.
+So we're going to have plan.md file that we're going to be using to enforce a planning process.
+The next failure mode is early stopping, early stopping.
+And that's a problem with how the agent is executing the task.
+So suddenly, mid task, the agent just feels it's done.
+It feels it's done. Oh, I'm done.
+Yeah, take, take it, whatever, use that, test it.
+And sometimes it isn't.
+Probably it's a seven step plan is at number four, if it is number four, and it goes, I'm done. I'm done.
+And the agent just returns control back to you.
+It declares completion after a subtask, and the final answer it gives you just addresses
+part of the request, not everything, or it's asking for next step.
+You don't want all that.
+Just go on, just do your thing, just do your thing, and keep going.
+For example, you ask the agent, implement user authentication for API, add tests and
+update the readme.
+The agent writes the auth code, tests this manually, and responds with, I've implemented
+user authentication.
+Let me know if you'd like me to do something else.
+But the tests are not written.
+The tests are not written.
+It just tested it manually.
+It just ran it manually.
+It didn't write automated tests that we're going to run.
+Readme is not even touched.
+But from the agent's perspective, it has finished, the app is working, it has tested it manually,
+the app is working, and it just stopped.
+It just stopped.
+And it can even be more subtle.
+You can ask the agent to debug tests that are failing, and it should fix them.
+The agent is just going to find one test, identify the cause, patch it, run that specific
+test to confirm the fix, and report that it's done.
+And it will leave others.
+It will just leave others.
+It will just do one test, patch it, report that it's done, and just leave others.
+And it feels it's done.
+Agents are very, very incentivized to get tasks done as soon as possible, as soon as possible.
+And they love following the easy path.
+They love following the easy path, the happy path.
+So that's something you have to take note of.
+So how do we solve this?
+We need the popular Ralph loop. Yeah.
+The popular Ralph loop.
+Ralph is going to be acting as a hook that's going to be checking our plan every time,
+and making sure that we are done.
+So he's going to be re-pumping the model.
+No, you're not done. No, no. No. Go again. No. No. No. Go again. Go again. Go again.
+We're going to be implementing that, also, to make sure that our agent, our honest, always
+sees tasks to completion.
+The third type of failure mode is incoherence. Incoherence.
+The agent's later actions are contradicting the earlier ones.
+It is rewriting work that it has done before, it is reversing some architectural decisions turn by turn.
+The agent basically just loses the plot on what the goal was.
+And its individual actions might even be reasonable in isolation, but the sequence does not add
+up to creating anything coherent.
+This is what this looks like in practice.
+So you have 20 turns into a refactor.
+Then the agent decides in turn 3 that all user-facing errors should return JSON with,
+let's say, this shape, should return JSON with this shape.
+So it has already decided at turn 3 that it will return user-facing errors with this JSON shape.
+Then in turn 15, when handling a particular edge case, it just returned the error this way.
+It just decided to return the error this way.
+And you're like, where is the outer brackets?
+Where's the outer bracket?
+Where's the one that says error?
+And, you know, yeah, you give us the code and the message, but it's supposed to come
+in this shape, not this shape.
+Same information, different shape.
+And it didn't consult its own earlier decision.
+It doesn't even remember making it.
+And now you have two versions of the error format existing in the same code base.
+Yeah, that's one of the ways that your agent can just go off the rails.
+Just go off the rails.
+Or the agent is doing a research.
+In turn 4, it cites a particular source that, oh, source A says X.
+And then in turn 20, when answering a related question, it just says the opposite of what
+that source said.
+It just says it because it either forgot or it re-evaluated, it didn't consult you, it
+just re-evaluated its earlier position and felt, yeah, probably we'll go in this direction.
+And at the end of the day, your synthesis, your reports, whatever you are researching,
+has two different claims embedded.
+Has two different claims embedded.
+This problem is more subtle than the first two, but one way to also enforce it is making
+sure that we have enforced planning, so that it can always see its reasoning process from
+top to bottom, and also automatic self-verification.
+So it will be attacking its incoherence at each step.
+After every major step, the analyst is going to run tests, is going to check the work and
+make sure that it has landed as intended.
+It's going to catch any contradictions when they happen and just make sure that it doesn't
+allow any type of error to trickle down.
+So yeah, these are the three major failure modes with Long Horizon.
+There are still a bunch of ones you will see out there, but these are the major ones and
+we're going to be tackling, especially these two, with some of the strategies you're going
+to see, starting with planning support in the next video.

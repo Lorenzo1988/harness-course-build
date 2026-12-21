@@ -1,0 +1,437 @@
+So in this video, we're going to be implementing one of the most common ways to deal with context
+rot and that is compaction. Compaction. In simple terms, compaction is basically a way to take your
+recent conversation, check whether it is beginning to exceed or go near the limits of the context
+window. Once you detect that at any point through your own criteria, you then compress it. You
+summarize that conversation and open up a new context. You open up a new conversation with a
+model with that summarized context. That way, you kind of get all your still data pruned out
+and you can still continue your conversation and the model will understand what is going on. But I
+feel it's better to show and not just talk. So let's say this is our honest. So we have our honest
+like this and then we have our context window. These are our context window. These are honest.
+Good. Now our conversation is growing. We have our conversation growing and growing and growing.
+And inside our conversation, we have our system prompt. Let's just call this, let's call this
+system prompt and agent.md. So this system prompt and agent.md, the top stuff, very important stuff.
+Then we have our conversation growing and growing and growing and growing and growing. Here's our
+full conversation. And our conversation continues to grow. Let's, let's put something here. Let's
+add something here and call this current terms. That's the most current terms. So this guy just
+represents all the middle stuff, just represents all the middle stuff. So here we have our context
+window. These are our context window. This is the limit of our context window. And these are
+our current conversation. Then it keeps growing, keeps growing. These current terms keep coming
+down. This middle stuff keeps growing. I will start to detect, hey, this is beginning to get
+close to our context window limit. These are our context window limit. These are our conversation
+keeps growing and is beginning to get to our context window limit. Conversation is growing
+and very soon is going to touch that limit. This is the detection phase of compaction.
+That's the first phase of compaction. You detect. Let me make that a little bigger.
+So the first step is that you detect. So for every single turn you're making, or as you
+continue your conversation, as you're going along with your conversation, you need to constantly
+check. How close am I to this limit? That's the detection phase. You keep checking is a constant
+check. You can check at every turn. You can say you check out every five turns. Just choose your
+own strategy for checking. You keep checking. How close am I to the limit of my context window? And
+how close is too close? How close do I want to get and say, oh, I think we need to run compaction
+at this point. So that's the detection phase. Once you detect that, oh yeah, I'm now 70% of
+my context window. And that is my limit. That's my threshold. Like I said, you set the threshold
+yourself. You can say 80. You can even go out and say 90, 95. I won't advise that, but you can go
+as far as you want as long as you are not at that 100 mark technically. So when you get to that
+threshold that you've set to yourself, you don't say, oh, I need to run step two, which is to
+summarize. I need to summarize. This has to be summarized. So what do we do? We run compaction.
+First, we know that we need to retain these two guys. These two guys are not going anywhere. So
+you say, yeah, we are retaining these two guys. This whole middle, we need to summarize it and
+keep a certain number of current conversations. It can be the last three, it can be the last five,
+it can be the last seven, depending on what you want, how much of current conversations you want
+to keep around. You'll tell yourself, I want to keep so-so number of the current terms, three,
+five, seven. But this middle, this middle that has packed up a lot of stuff needs to be summarized.
+Most of them are definitely still. A bunch of them are obviously already still. And at this point,
+you don't even have any choice because you're getting close to the limit of your context window.
+So what do we do? So first, like I said, we hold these guys. They are very, very important. That's
+the system prompt and the agent.md, which is our memory. We hold that in place. We hold the number
+of recent terms we want to keep, which is good. We then take this middle conversation, take this
+middle conversation and send it to a model. We're going to send it to a model and we tell it to
+summarize this entire conversation. It is then going to look at this conversation vis-a-vis our
+context and summarize it. So maybe this currently is costing us, let's call it 500 tokens. It's
+costing us 500 tokens. This model is going to take it down to, let's say, 200 tokens,
+take it down to 200 tokens. This guy, this entire tokens, I wrote K here for some reason.
+This entire 500 tokens is then going to be offloaded to file. We're going to offload it
+to a file inside our harness. So for reference, we're going to grab this guy. I think I need
+to disconnect it from the, yeah. We're going to grab this guy and put it in our file system.
+Then we're going to substitute it with this guy. We substitute it with this guy and automatically
+our context window for our new request is going to shrink all the way down to this.
+We can delete this connection now. It's going to shrink all the way down to this.
+We have just summarized 500 tokens into 200 tokens and that's the game. So this model call
+helps us to summarize this previous 500 K tokens to 200 tokens and offloads the 500 tokens, which is
+the third step. The third step is offloading, offloading. And the fourth step is the refresh,
+which is that we start a new conversation now with the reduced conversation length, which is our
+system prompt and agents.md that we retained, our summarized middle and our most recent terms.
+That's it. That's how compaction works. We detect that we're getting close to our limit. We summarize
+all that middle content, keeping only our stem prompts and agents.md, all the important starter
+files and starter information. We keep our most recent terms based on any number you want to keep.
+We offload our conversation to file logs for debugging, for observability. And sometimes
+the model can tap into this when it needs something specific that it offloaded, but it kind
+of now needs in the main context. Yeah. Advanced analysis do that deep into this old history and
+it can extract something out. But we basically continue with our summary, which is now very
+well reduced, but still contains all the information needed to continue this conversation,
+which we now start a fresh with this trimmed down context window. How awesome is that? With
+compaction, drastically reduce the current conversation to, let's say approximately two
+fifths of the previous size. And that's what we're going to be implementing in this lesson.
+So now that we understand how the flow works, let us look at the design decisions that we're going
+to be making. And like I said, these are strategies whereby you are going to be well involved. For
+example, you have to determine how many terms you want to keep. You have to determine how close you
+want to get before you run compaction. Also what you should always keep around. So those are the
+things that you have to do to customize and optimize your own particular implementation.
+But for now, let us go ahead and look at the design decisions. So we've gone through the
+compaction steps. We say we detect, summarize, we offload, and we restart. What are the design
+decisions for the one we're going to be implementing in this harness that we're building? The first is
+that our user detection is going to be by token count, not by ton count, because you can also do
+by ton count. You can say, okay, after every 15 tons compact, after every 200 tons compact, we are going
+to be compacting by token count. And one of the reasons why we're doing this is because it's
+simple to just get our current token usage from Prompt Tokens. Each of our call is going to return
+this usage of Prompt Tokens. So we can always use that to track, oh, how many tokens have we
+used within this context window? How many tokens have we consumed in this conversation? So that
+makes it easy for us to do. But like I said, you can deploy any type of strategy to determine what
+you're going to be using to judge your usage detection. Also, we're going to be using a fixed
+threshold and not the percentage of the context window. Like I said, a lot of production analysis
+use percentages, they can say at 70% compact, at 80, 85% round compaction, but we're going to be
+using a fixed amount of our context window. I think GPT-4 mini should be around 128k tokens.
+So we're just going to say 60. We're just going to say 60. So about half of that because it's not
+even easy to consume 60,000 tokens. And we're going to see that later on. It's not easy to
+consume 60,000 tokens. You will see me having a very long conversation and you probably don't
+want to wait for that. But we're just going to put it at a standard for this RNS that by the time it
+gets to 60,000 tokens, it should run compaction. The next thing is that we want to preserve
+recent messages. I want to preserve them verbatim, not summaries of them. We want to preserve
+a certain number of messages verbatim. For this conversation, probably we'll do three or five.
+Well, we're going to see that later. But yeah, these are the decisions we're making. And I've
+also mentioned it when I was describing how we're going to implement compaction. The next thing is
+that we're going to have a summarization prompt. That prompt we're going to be sending to another
+model instance for it to run the summarization for us. That's to take all that information and
+summarize it. We're going to have a prompt for it and we're going to be storing it here under our
+prompts folder. Also, we're going to have our full history offloaded to a .rns directory.
+We already have a .rns directory that contains all our code. We're going to be having another
+.rns directory. And this is going to be containing our logs. Whenever we are running compaction,
+we're going to take our full history and dump it to file in a jsonl file so that it's going to be
+easy to browse. So we have that. Then also compaction is going to be running between user
+turns. Compaction check and runs, automatic runs, is going to be running between user turns only.
+It's not going to run within a react loop. That is going to really get messy and confuse the react
+process. So react will always run complete. The react loop will always run complete. When it
+returns back to the user, when it returns back to prompt the user, that is when we detect compaction
+and run it if necessary, if we have hit our threshold. So we're not going to be going as
+granular as running within a particular react loop. That is going to get really, really complicated.
+Next, we want to have a manual forward slash compact command, just like cloud code. We want
+to be able to run compaction whenever we want, even if we have not hit the threshold. And most
+likely that's what you're going to see in this demo. But in your workshop, you get to push it
+to its limit. And it won't be on the demo. This is just a handy alternative to have. Anytime you
+feel, yeah, I just want to run compaction now. I don't want to wait for the threshold. You just
+run the slash compact command and it would run. Like I said, cloud code has one also, even though
+you can run compaction by itself. Also, we want to see a notice for every turn. At every turn,
+we want to see a notice of what we are currently using, how much of the context we're using,
+because it's fun to track. It's fun to track for each turn. Oh, we are now at 5000 tokens.
+Oh, we are now at 10,000 tokens. For each turn, we want to see how that context window is growing
+so that we can see how it is nearing the threshold limit. And yeah, those are our design decisions
+for the compaction implementation that we want to have in this demo. And now let us write some
+code. So back in VS Code, the first thing we're going to do is add some new configurations to
+our config file. Because we have it in a new section. And that section is going to be for
+our compaction operation. So I'm just going to bring those configuration items in. Let's go to
+the top. As you can see here, we now have a context management section. It says token threshold at
+which the RNS compacts the message history, choosing to leave headroom below common context
+limits, 128k for summarization call itself, plus the next turn. Production systems typically
+all that comments for you to know what it's all about. So we have that compaction threshold,
+60,000. Like I said, for this RNS, because GPT-40min is around 128k. You want to increase
+this if you're using something like Kimi or any of the newer models because they have large context
+windows. So you're going to need to burn a lot before you can threaten it in any way.
+Then we want to keep three recent messages kind of settled at three. So the number of recent
+messages we want to keep are not just messages, they are assistant user turns.
+Yeah, I stand user turns. So that's what is mainly three turns, not three messages.
+So every user assistant cycle does a turn and want to keep three of them. So that's how fresh
+we want to keep the current conversation. So we have that we have this in the next thing we're
+going to do is create that compaction prompt. Like I said, we're going to have it in prompts.
+And the founding we agreed on is compaction.txt, compaction.txt that in place,
+and I'm just going to get the prompt and drop it in here. Let's go through.
+Says you have been asked to compact the conversations history below is the older
+portion of an ongoing conversation between a user and an autonomous coding agent. So we're
+going to supply that we're going to be supplying that. That's the current conversation. The most
+recent terms are not included here. They will be preserved verbatim after compaction.
+Produce a concise summary that captures what the agents needs to know to continue the session
+coherently. Include what tasks we are undertaking and the outcomes as completed in progress filled
+with reason. Key decisions made and the reasoning briefly. Files created, modified or deleted with
+a file path. Any environment state the agent should remember like installed pandas in a sandbox,
+created a virtual environment at VMV, and also all resolved issues or open questions the agent
+may need to return to. Now, if you are not doing this for a coding agent, this list is going to
+be different for you. So this is one of the things you also want to make sure that you're customizing
+for the harness you're building. Now we're telling it to also skip two inputs and outputs. So all
+those fluff get out of the way. Small talk or one of exchanges, just one of queries that don't have
+anything to do with the overall conversation. Content, sorry, content that only mattered
+momentarily, like a directory listing the agents used once and moved on. Format the summary as task
+proofs, not as a bullet list. Aim for under 500 tokens. This summary will be injected into the
+model's context as a system message titled compact summary. Write it as notes to self
+from an earlier version of the agent. Output only the summary text, no preamble, no explanation,
+no wrapping in code fences. So we just wanted to bundle a prose of the summary,
+just give us a summary, a detailed summary of what we're doing so far. So that our prompt,
+that our compaction prompt. The next thing we're going to do is to create the compaction system
+itself. compaction submodule. So to begin that for this chapter, we're going to be creating a new
+folder. We call it context, new context folder. And inside here, I'm going to create compactor.py.
+compactor.py, which is good. And I'm just going to get the whole code, which is quite a lot,
+300 lines there about dropping in the file. So let's go up. Let's read this from top compaction
+summarize all the terms of load for history, we start lane, we import the nursery guys, Jason
+daytime part, we get our open AI instance, because like I said, we're going to be sending the
+compaction instruction to a model. That's why we wrote these all prompts in the first place.
+So we're going to get those in, get our configurations from the compaction configurations,
+model, by the way, you can use a different model for your compaction, you don't have to use the
+same model that the NS is using. Well, here, we're just staying consistent with GPT 4.0 mini.
+Because if we can get this much from GPT 4.0 mini, imagine what we'll get from even newer
+better models. So you have your compaction threshold, you have compaction keep recent,
+the number of terms won't keep recent. Then here, we get a log path, where we're going to be
+offloading to disk, like I said, it's going to be in a dot NS folder. And I will be at the
+top here is to be at the project level. So just like this dot rag index, and this is dot VMV,
+we're going to have a dot NS, not to be confused with this guy. By the way, feel free to give it
+any folder name you want. It's your NS. Then we get a summarization prompt, which is basically
+the path to these compaction.txt file. And we'll read the text. Then we get some private helpers
+in message gets this message gets to be created because the conversion is to actually add a mix
+of messages. Some of them were standard dictionaries, while some of them were pedantic
+objects. So when this was not in place, I was getting some errors. And when I was debugged,
+I realized that mixed bag. And we that got is functioning so that it can return the message
+as we want it, be it a pedantic model or a standard dictionary. That's what this basically
+does. Then these also does a similar thing gets a message role. Then we also have one that gets
+the message content and all that message two calls. It's all good. Now we have this split
+system head, split system head. And what it basically does is get all our system messages.
+Like I said, we want to keep the system prompt and want to keep agents.md. And remember,
+we loaded those in our system messages. So we want to get those system messages.
+Then we want to get split recent, split recent, which is going to actually give us
+or help us cut out the ones we want to keep the conversations we want to keep. So that's
+basically what this function does. It gets us the user messages and your system messages for the
+last three conversations because we want to keep the last three messages. So that's just what this
+function does for us. It gets us those last three messages. So split recent. But next,
+then we have our format messages for summary, which is basically just going to call our messages
+and format them in a way whereby they can go through this compaction prompt,
+you can go into the model, you strips them of all the object shape and all that.
+And just renders them as plain text, a plain text sequence with this format, raw content.
+So we have user, assistant, just makes it plain text so they can go for the compaction operation.
+Then we have the offload function, which basically takes the entire conversation that we want to
+summarize. It offloads the full conversation to disk because on disk, we have a lot of space,
+we have a lot of space. So we can always dump all our messages to disk. So this function is going
+to perform that for us going to offload to disk. Yeah, to the log part to that log part that we
+specified. Then we have the compactor class itself, the compactor class itself initializes by
+getting our OpenAI client. Then the last token count, last token count that we're going to be
+tracking. So record token usage, this is going to be keeping a record of our token usage for each
+guest last token count. This is going to be a useful method by the agent to display Yeah,
+this is the amount of tokens you got last. So it's basically a getter function for
+this variable, this last token count variable. This sets it, this gets it.
+So should compact should compact is going to check the last token count against our compaction
+threshold. So if we have used enough tokens to be concerned, then it should return true,
+then we can know that we can run compaction. That's what the automatic running of compaction.
+Then approximate character count just kind of defines what is a token, what is a token.
+So basically, anecdotally, a token is around four English characters. So that is what this is doing.
+So for every four characters, we consider that one single token. I don't know whether to call
+that anecdotal. But yeah, it's just it's just the general belief that every token should be within
+four English characters. So that's what we're using to approximate what a token is.
+Then the compact function itself, the function that runs the compaction
+says returns the rebuilt messages list if compaction run or none if there was no operation.
+Callers should treat none as no work was done do not override messages with it. So
+if no compaction was run, just just continue with the usual flow. Even if compaction run
+automatically, if it returns none, just continue with the current messages tree. It's more like a
+gate to just make sure that we don't break the system. So the first thing we do from our list
+of messages, this, this function, this compact function takes in list of messages. And the first
+thing we do, we split the ad, we split the ad. So we get the ad sections as our system prompt and
+our agents at MD, then we get to the full conversation itself. Then from that full
+conversation, we get those most recent messages with compaction keep recent, get those recent
+messages, and the older ones. So we get the last three, the split recent. So we don't have any old
+messages, then we just compaction will not run. So even if this function was called,
+compaction will not run because we don't have any old messages like that.
+So, for example, let's say like a five ton, five ton, three tons or two tons, you want to compact
+that that doesn't seem reasonable. So if we pass this gate, and we do need to compact, then first
+we get those older messages, we format them into a way that it can be easy for our model to process
+not as objects. So for the messages for the summary, we build this summarization message list
+a system message with our summarization prompt, and a user message with that message that old
+message that we want to compact. Then we send the request to our model, our model compacted
+and gives us a summary text. We don't get any summary back, we just say yeah, summarization
+returned empty, we skip compaction, we return none again. But if it did, we offload all our old
+messages to the file system. If that doesn't run, we just yeah, oh, yeah, we failed. It doesn't
+matter anyway. If it's there or not. We can just print out Yeah, the offload operation failed,
+but we just continue compaction around. So that's that's the most important thing.
+Then we get our summary message, or summary message, which is also going to go into the
+system message with a compaction summary, then we build our entire message, we build our entire new
+context, which is the system prompt and the agents.md, the summary that we got, and the most
+recent messages. So we build that. And we return it, we turn the rebuilt version of our context.
+And we set last token count to zero. Awesome. Is that awesome? Is that so that our compaction
+function? straightforward, right? So yeah, this is everything with our compaction.
+Model, what we do next, let us register this guy. So let us create an init dot p y.
+Let's create an init dot p y inside that context folder. And we're just going to export it for easy
+import from our agent. So we have this in place for this model, the context model. Now let us wire
+these all up inside our agent. And all the action is going to take place, as you may have guessed
+inside agent dot p y. So open up agent dot p y. The first thing we're going to do, or rather,
+let me just list the things we need to do here. First, we need to create a an instance of the
+compactor class, then we need to record each token count after each completion does after each turn,
+then we need to run our checks, a check then compact line where we just keep checking for
+our token count. And if it is about to hit that threshold or hits that threshold, or rather if it
+hits that threshold, actually, then we run compaction. So those are the three things we're
+going to do. To begin that we go up. So we go up, the first thing we're going to do is to bring in
+some compaction stuff from config. So our compaction configurations, so I'm just going to
+add compaction threshold and compact Sean keep recent Yeah, to this set of imports, just besides
+the budget and model. So we get that, then I'm also going to bring in the compactor class.
+Let's go down here and bring that in. We need our compactor class, then inside the run function,
+we jump to the run function.
+So the one function after the sandbox creation, and just before this try block,
+let us create a new instance of our compactor class. So create a new instance of our compactor
+class, we give you the open AI client. That's good. And like I said, while we're doing that,
+was agent ready. Let us add a line for our compact so that users can see that Yeah,
+you can run compaction too. So it's a type for slash compact to force compaction to school.
+Good. Now, inside our while loop, just before we define our user input, that's what we're
+defining down here. Just before we do this, let us add the following line, because this is what
+controls the user tones is what controls the user tones. So after each time,
+we check if we should compact, the compactor should compact. And if this returns true,
+we would run our compaction run our compaction, we pass our compactor class
+on our message list. Our message list has already been defined to pass our message list. Now this
+one compaction, we're going to add it later. That's why you're seeing this quickly line. So
+no panic. But this is where we're going to be running or checking our compaction, we compact,
+if so one compaction, because this signifies the start of a new user tone. And one thing we also
+want to do after this, so I'm just going to put it under this. At the start of each user tone,
+we also want to display our current token count want to display how many tokens we have used so
+far. So current tokens, we get that from our compactor class. I will say if current tokens
+is greater than zero, we want to print that yeah, the context in the context, we're currently using
+this amount of tokens. And the threshold is this amount. So just want to print that. And that's
+a message that keeps showing after each tone, helping us to keep track of our tokens visually.
+So all good, we've taken care of automatically running our compaction and also displaying our
+compaction message after every user tone. The next thing we have to do is to then make sure that we're
+recording our token usage for every tone, should I recording our token usage for every tone. Now
+the best way to do that is to make sure that inside our react loop, inside our react loop,
+we're always updating, we're always updating. So every time our react tone runs, want to update it
+want to update want to update and update is going to stay fresh by the time control is returned back
+to the user for a new prompt. So what I'm just going to do is that just below the while loop,
+I'm going to add these two lines after the request. Before grabbing the message, I'm just
+going to add this. So it says if response does usage compactor dot record token usage to record
+our token usage. And we get that from response usage prompt tokens. So we'll just just keep
+recording it just keep recording it as the while loop runs. So all good. Another point where we
+want to continue to update this is inside our step budget is our step budget. So let's go down.
+When we are checking for that step budget, just after the request, I'm also going to return.
+Yeah. Alright, I'm also going to record. So just keep recording at those two points.
+And updating our token usage. All this is doing is updating a particular variable,
+just one variable. So we're making sure that every time we're making calls to the model,
+be it a two call, be it a regular call, we're updating our token usage, even if we are
+exceeding our step count, we are just making sure that yeah, we are keeping fresh record of
+our entire token usage. So that's fine. The next thing and probably the final thing we'll need to
+do another final thing we need to do, we need to add that one compaction method to add a run
+compaction method. So I'll prefer that run should be our last function. So what I'm just going to
+do is I'm going to put the run compaction function on the consolidate memory. So all those helper
+functions just stay at the top and run is the last function here because it's the main guy.
+So run compaction, it takes a compactor class and our messages. Before we just get the last token
+count, then it runs compaction. And if it runs compaction, and it doesn't get none, you know,
+compaction will return none if it doesn't run. If it runs compaction, and it gets none, it will
+tell us that yeah, compaction did not run. So we're keeping the old messages tree. And we need
+more we need more than this number of messages before you can run compaction. So even if you run
+compact yourself, and you only have like two messages in the history, but our keep recent is
+three, it will tell you no, no, no, no, no, no, just get enough in context, then we can talk
+compaction. So once it runs, it clears the current messages. It now creates a new messages variable
+from the new messages that we got from compaction. That is the new rebuilt that we built messages,
+the ad plus the compacted messages plus our stuff, the ad plus the compacted messages
+plus the recent messages that we're keeping. So it creates a new order, it updates the messages
+list after clearing it updates it with this new set of messages with our new context,
+then it gets us what the new token count is. So that we can display a message saying yeah,
+this was the token count before. And now this is the token count now, which is a very wonderful
+display. For you to know that yeah, compaction run, and you can kind of measure how much of
+your current context was trimmed down. And it also tells you where the new logs are so that
+you can check that if you want. So cool, cool, cool. This one compaction in place. Now let us
+add a block for that our compact command for the compact command, we already took care of
+compaction running automatically. That's around somewhere here. Yeah. So if it should compact,
+it will run automatically. But let us now take care of running it as a command. So we're going
+to just under our check, just under where we checked if we have a user input. Let's go down.
+That should be here. So just after we checked if there's a user input,
+if there's one, we also want to check if the user input is false slash compact.
+If true, we would like to run compaction. We like to run compaction. So manual compaction
+same code as the automatic one, but this one just runs by itself. So you have compaction in place.
+I think that should be all. That should be all. One other thing you want to do
+before we test the harness is that you would want to add this.
+This new folder that will be created as the dot harness folder, you want to add it to your
+gitignore so that it doesn't get pushed to your repo. You don't want to push that kind of thing
+to your GitHub repo. So yeah, we have compaction done. We have it implemented. We've added it into
+our agent. Now let us see it in action. First thing you have to do make sure Docker is running.
+Make sure Docker is running. I'm just recording today. So I have to make sure that Docker is
+running. So just make sure that Docker is running. You're just coming back to this code also. So yes,
+it's running. These are the images. We go to containers. Yeah, we don't have a container
+for that yet because we have not started our harness. So I'm just going to put this to the
+side. And now let us run this harness. Hopefully, we executed everything correctly. And it's all
+fine. So we're going to say python-harness.agent. Okay, cool. So we're in. Type quit or exit to
+leave. We have type compact to force compaction. So that's good. Now we're going to go into like
+a 10-turn session with our agent. We're going to go into like a 10-turn session with our agent
+and build up enough tokens in our context to warrant even a manual compaction operation.
+So we're going to be using our previous workspace to do that. You don't really need
+the context of the workspace for this. So you can leave your previous workspace. I
+don't think any of these prompts are going to warrant all that. And I'm also going to put the
+prompts inside these exercise files so that you can run it by yourself. But the workshop is coming.
+So in the workshop, you have all the prompts to run. So you can just watch me do this.
+Then you go and do your own practice in the workshop itself. Let's go step by step.
+The first thing we're going to ask it, this would have to do with what's in our
+rag. It says, what does our conventions.md say about Python style? And what's our
+test framework of choice? We're definitely going to do a recall call here. So
+the recall and web search are some of the things that are really going to pack stuff into our
+workspace, into our context rather. Going to pack stuff into our context. So as you can see now,
+we'll get some information back. And now it tells us our context. We've used 4,000 tokens.
+We've used 4,000 tokens out of our threshold, which is 60,000. So that's how you kind of just
+track that usage. It's very, very cool. Really cool for tracking. So we do that,
+but 4,000 is still small. And we've only just had one ton. Let's have another ton.
+Let's have another ton. And I'm just going to be building that list here so that I don't forget.
+Sorry about that. We're going to call this 0702 compaction.txt. So I want to make sure I do it
+now so that that's something I forget. This is your first query. And this is the second query.
+The second query is something about the FastAPI framework. Let me just close out of this. So the
+second query says, look up the current state of the FastAPI framework. Is it actively maintained?
+And what are its main selling points? So we'll grab this second one, pull up our current honest
+session. Let's paste that in. All this is just to build context. So don't think too hard on what
+we're trying to do, what we're trying to achieve. We're just having a conversation and just trying
+to build up our context. You see a web search is going on right now. And you see the context is
+getting heavier. We now have 6,000 tokens in our context, which is cool, cool, cool, cool, cool.
+Now, yours might show different numbers. The way the model is going to attack the query can be
+different for you and I. The kind of results it will pull back based on the endpoint it hits.
+Let's say for a web search, based on the endpoint, it might be different. So that token count might
+be different, but it's going to be in a similar range. So the third turn will say, same question
+for Django. Is it still recommended for new projects in 2025? Let's paste that in. Now you
+see how difficult it is to build up context. It's not all that easy. So it does that Django research.
+We get to 8,000. Now we're at 8,000. Good, good, good. Let's get another question in.
+Get another question in. I have a question number three, or number four, rather.
+Number four, we say, Postgres versus MongoDB, what are your recommendations?
+Postgres versus MongoDB. You should definitely do a web search for that too.
+Now we're at 9,000. Now we're at 9,000. Let's give it something else that probably will
+drive it harder. So let's go to number five. What are the current options for container
+orchestration, Kubernetes, ECS, or Docker Swarm? Let's put that in. We're at 9,000 now.
+Still at 9,000. Still moving really, really slow. Let's go further. What does our knowledge say
+about on-call incidents? Let's see there. We're still at nine. I want to get to the 20s. It's
+doing very, very sharp web searches. I want it in the 20s.10. Interesting. Okay. Let's keep going.
+Seven. What are the best practices for CI, CD services? We're at 11. Let's do eight. Let's
+see what eight gets us. Eight is going to be what's the modern observability stack
+for microservices? By the way, you can do your own terms. Like I said,
+the workshop is coming up. We're going to see more of that. Eleven still. This is not pushing well.
+In my demo, I already had like 30,000, but it seems that this harness is smarter and is getting
+results quickly. What do our security docs say about risk management? We're at 12 now.
+That is already turn nine. Let's look at turn 10. What are the current recommendations for logging
+in Python? Let's see what it does with that. I'm trying to push this to like 20. I want you to
+watch me in real time so that when you're doing yours, you kind of know how to push it yourself.
+We're at 13,000. We can actually run compaction now and see some gains, but I don't know. This
+still feels too small. Let us give you something huge to do. Let's say write a scraper for the
+Hacker News homepage and put the top 10 results in a markdown file. Let's do that. Let's give
+you something serious. I was hoping that this would get us to the 30s already, but it doesn't
+seem so. So let us give it a real task and see how it pushes that. Okay. Now we're at 15,000.
+Now we're talking. Now we're talking. Yeah, now we're talking. Now we're at 15,000. Let's try
+something else. Build a simple fast API server that contains user and admin endpoints. That
+should really crank things up. I hope this really crank things up. So we've gotten to 15,
+which is kind of like 25% of our threshold, but I really want to see that at 30. So good. We have
+our fast API server, and I believe those projects that we don't really need are here. Let me see.
+Workspace. So yeah, they're both here, the scraper and the fast API server. But we're
+not really concerned about that. And we should just go to 17,000 tokens. So we're just going
+to run compaction now. We're just going to run compaction now because we have enough messages
+and we have a fair amount of context to work with. Let us see how much gains we
+can get by running compact. So I'm going to say for slash compact.
+And boom. Awesome. Awesome. You see context compacted at 17,000, nine,
+seven, nine tokens, and it cranked it down to 5,000, seven, 13 tokens. Awesome.
+It took it from 17,000 tokens down to 5,713 tokens. And it tells us that the full history
+is here. So definitely we check here. We can see that honest folder. You see,
+you can come get all your stuff, all your baggages here. You see all the history is here
+for reference or for the agent to dip into later. If he wants to,
+how cool is that? So we have that in place. So we can close this. And now let's see this
+compaction has run, which is pretty cool. And we got a lot of gains from 17,000 to 5,000.
+But if I ask it, what projects did we work on? Let's see what projects did we work on? So when
+we say what projects did you work on? It actually did a recall to our private information because
+that's kind of like always top on the list when it comes to information fetch for customized
+honest, it will always prioritize your private information first. But if I ask it, what Python
+projects did we work on in the workspace? What Python projects did we work on in the workspace?
+It told us a fast API server containing user admin, aka news scraper, and all that. As you can
+see, it still has knowledge of the projects that we're working on and can still pick up from where
+it left off. And as you can see, the tokens are now starting from that 5,000. It's built up
+more tokens here, more tokens here, but it is starting from that baseline of the 5,713 tokens
+that we now have in our context, not this 17,979. So that's compaction. And like I said,
+you can always tune it to be more effective to remember your context better to continue
+with the conversations and also to get better gains when it comes to trimming down your loaded
+context windows.

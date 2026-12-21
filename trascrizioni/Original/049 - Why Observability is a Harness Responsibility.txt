@@ -1,0 +1,306 @@
+So, in this final section of the course, we're going to be looking at observability and harness optimization.
+Now, before we get in, I would like to let you know that observability and harness optimization
+is a monster of a topic, is a monster of a topic.
+So, what we're basically doing in this chapter is dipping our toes into it.
+Don't worry, we're still going to have our observability instrumentation, we're going
+to instrument our harness so that we can observe it inside Langsmith.
+But honestly, this is a topic that deserves its own course, it deserves its own separate
+course that can even be as big as this one.
+So consider this your introduction to observability and harness optimization.
+So I'm going to be using this slide that I used for my Maven workshop.
+I have a Maven workshop on harness engineering.
+So I already made these slides and they kind of look neat.
+So I'm just going to go ahead and use them.
+Now, first, let us talk about why we need observability.
+And we're also going to be looking at the different failure modes that make observability
+not a luxury, but a must have.
+Now, the first thing is that, or the main reason why we need observability is that agents fail silently.
+By default, agents fail silently.
+An agent finishes a task, you look at the output, it's wrong.
+And you don't know why.
+You don't know why.
+And if you don't have observability implemented, if you did not instrument your harness for
+observability, you're going to be investigating based on vibes.
+Basically, you're going to be investigating based on trial and error.
+You ask yourself questions like, was the task ambiguous?
+That is, did you not define it properly?
+Did the model misunderstand?
+Is it a model problem?
+Is the model not intelligent enough to handle the task?
+Also, is it that the tool returned unexpected data?
+Maybe it returned data in a malformed way, in a way that the model couldn't understand.
+You could also be asking yourself if your React loop hit the step budget mid-task.
+Probably the agent just gave up and probably your RALF threshold is too short.
+So probably you need to run RALF again and stuff like that.
+Or did compaction, fire, and some important details were dropped?
+Did it extract out critical details that are necessary for the completion of the task?
+Also, did the agent eat an offloaded file but didn't retrieve it?
+You offloaded the tool result.
+Now you need the information back, but the model couldn't retrieve it.
+The harness couldn't retrieve it.
+Or did the bash command fail silently and the agent just kept going?
+It kept going with the missing step.
+Or did your planning reminder fire and just mess things up?
+It just basically derailed your model's focus.
+So you're just going to be asking yourself all these questions.
+You're just going to be asking yourself all these random questions.
+But as an engineer of the harness, you shouldn't fly blind.
+You shouldn't be guessing what happened within your harness.
+Your harness can fail.
+Harnesses are still developing.
+A lot of complex problems are still yet to be solved.
+A lot of seemingly solved problems are still being improved because they still face errors every day.
+They still have an accuracy of like 70% or 80%, 85% compaction or floating and stuff like that.
+Those strategies are still not silver bullets to the problems they are trying to solve.
+But one position you shouldn't be as an harness engineer is that you cannot look into what happened.
+You don't have visibility into each step.
+So who's responsible?
+And I think I already gave that away.
+Who's responsible for observability?
+Surprise, surprise, it's you.
+But let us break it down.
+It isn't the model because the model produced its output as best as it could.
+You define the model.
+And harnesses most of the time can use different models.
+I just released a video talking about how you can use Kimi models inside Cloud Code.
+So harnesses can even use different models.
+So these models, you know their best efforts.
+They will do the best they can.
+And because a model is not sentient, it doesn't know what it did wrong.
+It doesn't know what it did wrong.
+It can't tell you why it did it or summarize what the error is all about.
+Models are probabilistic engines just trying to give you the best possible answers.
+So an introspection of that kind isn't a capability that your model possesses.
+Even if you prompt it hard to reflect, it's not going to tell you.
+It can't even tell you.
+It doesn't have that capability.
+You can't ask it what did you do wrong.
+It will just search around and just guess.
+It can't give you the exact problem.
+Because if it knew what the exact problem was,
+it was not going to make that mistake in the first place.
+So that's the first thing.
+Also, it is not a user's responsibility.
+You can't ask your users to be responsible,
+or you can't hold your users responsible for the problem that you harness as.
+Like for example, the iPhone duo came out recently.
+This is October.
+I'm recording this October 27th.
+The iPhone duo came out recently, and people started noticing cracks.
+Some even as early as five hours into buying the iPhone duo,
+they started noticing cracks on the screen of the fold and even across the crease.
+And while Apple gave several reasons,
+one of the reasons that it gave that was quite funny was that you were folding it wrong.
+Like you're folding the iPhone duo wrong.
+That is completely irresponsible.
+Even the Samsung equivalent is not facing that issue.
+Like, oh yeah, you're not folding it right.
+You're not holding it the right way.
+That is the same thing as you, the honest engineer,
+telling your user that, yeah, you're prompting it wrong.
+Yeah, you're the one prompting it wrong.
+That's why it's giving you errors. No, no.
+It is the user's job to give the agent tasks.
+You can't ask users to diagnose honest behavior.
+They can't read traces.
+They can't understand how your tools have been dispatched.
+They can't correlate context sizes across different tones
+as much as you display a lot of it to them.
+And also, why the abstraction then if your users are going to be the ones responsible
+for the errors that the honest runs into.
+The honest is supposed to provide all that abstraction
+so that the users can just do their work without having to worry about what goes on under the hood.
+You don't see a Mercedes trying to blame you for a fault that is available across all their cars.
+A fault that was discovered across all their cars.
+They need to recall it.
+They need to recall those cars and fix the issue.
+It is not a user problem.
+Like I said, surprise, surprise, it is the honest's problem.
+It's the honest's problem.
+And you know, when we say it's the honest's problem, that means it is your problem.
+It is yours to solve.
+You as a developer of the honest, it is yours to solve.
+Because the honest is the only component that has full view of what happened.
+It is the covering around the model.
+It is what gives the model its capabilities, or at least I say its functional capabilities.
+It doesn't give the model its reasoning capabilities, but gives it its functional capabilities.
+So it is the only one that can be able to know what the model calls, what the tool dispatched,
+the context state before and after each turn, timings of each call and each tool invocation,
+and the failures.
+The honest is also what has the vantage point for the failures that occur while an operation
+is taking place.
+That doesn't mean that it's readily available.
+That is what we're going to be trying to do to instrument different parts of our honest
+so that we can capture all those traces from it.
+But what this is saying is that it is the honest, it is only the honest that can do that.
+It is only the honest that can be instrumented because it sees everything.
+It is the one making the calls, so it sees the calls.
+It is the one running the tool, so it sees the tool.
+It is the one pulling stuff from vector databases through RAG, so it can see it.
+So you can instrument every single action in the honest to get a record of what happened.
+That is what that vantage point is all about.
+Only the honest has that vantage point, and if the honest cannot emit that information
+in a form that can be consumed, no one else can.
+So it is the honest problem.
+Let us look at different failure modes.
+We're going to be looking at the pattern of each failure mode, and I'm going to be giving
+you a real-life scenario or what it kind of looks like in practice.
+So the first one is the silent failure, which is similar to how we talked about earlier
+that agents fail silently by default.
+Agents just fail silently by default.
+They don't really give you information as to what went wrong.
+They just fail silently.
+So silent failure.
+The agent produced wrong output, and you as the engineer, you have no idea why.
+You have no idea why.
+Something went wrong.
+The output doesn't look like what you want.
+It was not the result you expected.
+An error occurred.
+And you don't know why.
+If you don't have instrumentation, your options are, we're running the process, you run the prompt again.
+I've done it several times.
+You run the prompt again and just hope for a better outcome, which is expensive, and
+sometimes it is not reproducible because state changes, conditions change, even systems change.
+Environment changes.
+So you basically start staring at the raw messages list to investigate, or you just guess.
+Okay, probably this is what happened.
+An example of that in practice is when you give the agent a task, you give the agent
+a task, and it runs for 20 times.
+The final output is wrong.
+Probably it hallucinated a file path, missed a subtask, or made a decision that contradicts
+something from earlier in the session, and you want to know why.
+You want to know why.
+But without observability, you're stuck. You're stuck.
+All you can do is speculate.
+All you can do at that point is speculate.
+How do we address this?
+We definitely have to trace everything.
+We have to trace everything.
+Every important operation in the RNS, we have to trace it.
+We have to trace our model calls, we have to trace our tool dispatch, we have to trace
+our context state, and we have to make sure that we are transferring all that information
+into a log that we can query.
+And with that trace, we can answer the question, what actually happened, in what order, with
+what inputs and outputs, and all that.
+We don't have to guess.
+You would have all that information available to you.
+So that's first failure mode.
+The second failure mode is the crisis of reproducing the error itself.
+How do you reproduce the error?
+Exactly how it happened.
+That thing that happened that caused an error, how do you reproduce it?
+One major issue with reproducing an error is that you have to run that particular operation
+that caused the error under the same conditions that caused the error, under the same conditions.
+And some are so sensitive that even if timing shifts by a few seconds, the error is not
+going to be the same.
+The error is not going to be the same.
+So reproducing errors can be a very, very difficult task, especially with non-deterministic
+systems like AI models.
+But let us look at the pattern.
+So the agent did something wrong once.
+You will run it to investigate.
+Then the second run does something different, like it just does something different.
+Maybe even worse, or maybe better, probably actually did the right thing, or maybe it
+was just differently shaped.
+And you can't tell if the original was a failure, was it a real bug in the harness, or because
+of the model's non-deterministic nature, it probably produced an output that worked, then
+you run it again and it produced an output that didn't work, and you don't know.
+You don't know because you cannot even see what output the model produced.
+You often see this in practice in this manner.
+On Monday, the agent completed the research task well, everything goes fine.
+Then on Tuesday, you use the same prompt, and the agent just gets stuck in the loop
+and it hits the step budget. Interesting.
+Wednesday, the same prompt, the agent completes with slightly different and worse answer.
+So, is Tuesday's failure a real bug, did something really go wrong on Tuesday, is Wednesday's
+output a degradation of the model, and was Monday's success just pure luck?
+And if you don't have a way to run the same task deterministically, which is very, very
+difficult with LLMs, and observe what varies, you can't tell whether a change you made improved
+things or you just got lucky, or unlucky, depending on how things turned out.
+So, interesting failure mode with harnesses, and the best way to approach that is to write
+a lightweight runner that executes the agent against the benchmark.
+It's basically an evaluation harness, you build it side by side, your main harness,
+so you just run your agent against the benchmark, you give it different prompts and your expected
+answers, a whole data set of it, you run it through that evaluation data set, it scores
+each result, and it tracks the pass rate, and that's how you can be able to know when
+your agent degraded, probably you made a change to the model, you made a change in the harness,
+you reconfigured a particular setting, if you see your pass rates fall, then most likely
+that particular change, or that particular result coming out of the model, or that particular
+prompt is going to be your first suspect when you start investigating what went wrong.
+Then we have failure mode number three, which is regression blindness, and this can be very subtle.
+So, you change something in the harness, maybe a prompt tweak, a threshold, you added a new
+tool, and you don't notice that the overall agent behavior has actually gotten worse.
+You don't notice immediately because the task you're currently performing runs fine, in
+fact it runs better because of your change.
+But then days or weeks later, you finally notice, but you can't remember the change
+that was responsible, you don't know which of the changes you made actually caused that regression.
+So, what it looks like in practice is you tighten, let's say guidelines rule to fix
+an observed failure, and in the two tasks you test manually, it works fine, so you ship it.
+Then a week later, users start reporting that the agent has been unusually chatty.
+I think that thing happened with, was it KimiK 2.6, I think KimiK 2.6 or something,
+people were really complaining that it started talking too much, like it was talking too much.
+And I think probably Opus 4.6 too, I think Opus 4.6 was one of the bad, no, Opus 4.8
+was one of the Opus that people didn't really like.
+I don't know whether it was 4.6 or 4.8, but one of them just started talking too much,
+it was extremely chatty.
+So, users report that, and that it often takes twice as long to complete tasks.
+So you start your investigation, and some intermediate change has reduced the model's
+willingness to commit to two calls, and it now edges verbally instead.
+It is not committing two calls, it's not identifying the right tool, so it's just over-explaining itself.
+But you don't know which change caused it. You don't know.
+You've made seven changes in that window, and you can't pinpoint the exact change that caused it.
+So, that's our third problem, regression blindness, and what we'll address is the
+same evaluation harness, because the same benchmark suite that catches reproducibility
+issues also catches regressions.
+You just have to make sure that you run that benchmark after every change.
+You have to run it after every harness change, else you might or would most likely miss which
+change caused the regression.
+So anytime you make a configuration change, a system prompt change, a threshold tweak,
+you add a new tool, run that benchmark.
+Run that benchmark so that you can see if the parse rate drops.
+If the parse rate drops, that means the change is dropping something.
+The fourth one is aggregate blindness.
+Aggregate blindness.
+Now this is, this can hide.
+This can really, really hide.
+The pattern is that individual sessions look fine, but you never look at aggregate behavior.
+You never look at aggregate behavior across many sessions.
+So you most likely never notice that 40% of tasks in a particular category are starting to fail.
+40% of tasks in a particular category are starting to fail because you've just been
+doing tasks in another category.
+So what it looks like is this.
+You use your agent for a few different task types, let's say five or six tasks that
+you personally run frequently and they work.
+Those five or six tasks run fine.
+For example, a lot of us when we use Git, we probably just use five Git commands.
+Most of, almost every day we just use five Git commands, but we know that Git contains
+like 30 plus commands, but we just use those five commands and we're good.
+So most of the time with models, most of the time with these harnesses, there are some
+common tasks you run every time.
+And then you run a systematic evaluation across all the tasks, like 100 tasks in one
+category and you discover that 40% of them, sorry, I keep using 40, I'm just kind of
+estimating here, but you discover that 40% of them fail in a way that is not visible
+from a single session, 40% of them fail.
+For example, web search tasks that require sighting sources are starting to fail most
+of the time, like 35% of the time, because an offloading mechanism is leaking oil.
+Multi-step coding tasks start failing 30% of the time because the planning reminder
+isn't tuned right for coding sessions.
+It was tuned for research sessions, so it was working fine for research sessions, but
+it was not well tuned for coding sessions.
+Also tasks that require calling recall succeed 90% of the time on your test data, but then
+40% of the time on the actual data, on the real world data, they fail.
+They fail because you never measured against the real world data at scale.
+You never measured that.
+So these aggregate blindness, you can see individual parts that work well, but you cannot
+see aggregate degradations in your harness.
+And how do we attack this?
+Still without evaluation harness, we need a benchmark that is broad enough to expose
+category specific failures.
+And it has to come with diagnostic tooling that categorizes each failure by type.
+So with that aggregate behavior simply becomes measurable and diagnosable.
+You don't just assume it by vibes.
+You can actually measure aggregate behavior to know which ones are starting to fail.
+So yeah, with these few points of mine, I hope I've been able to convince and not confuse
+you that observability is critical to designing an effective harness.
+So in the next video, we're going to start instrumenting our harness so that we can see
+what is going on behind the scenes.

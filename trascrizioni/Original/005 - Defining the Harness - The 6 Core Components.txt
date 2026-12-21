@@ -1,0 +1,140 @@
+So in this video, we're going to be defining the harness going to be defining the harness, by the way
+I just noticed this definition as an error here. So let's fix that. Okay, that's good
+So like I said, we're going to be defining the harness now. The harness is not just one thing
+It's not just one thing. It's actually a stack of several concerns
+Six of them are core. So those are the six we're going to be looking at in this video And they
+Translate into every harness you see out there. Cloud code, codex, any type of harness you see out there, open claw
+They all contain this six components
+So like I said, the harness is not just one thing
+It's a stack of six concerns and each of which can be designed well or badly
+And each of these concerns corresponds to a specific class of gap that we have looked at
+And if you see your agents failing in production or being broken Yeah, this this
+Components designs are going to be one of the reasons why you are having that failure
+Subsequent videos after this is going to go into each component in detail
+But here we're just going to be looking at each of them at the surface level
+So in the previous lesson, we looked at the gaps
+We even saw a code demo to show us those gaps. In this lesson
+We're going to be naming the parts that fill those gaps
+The six components like I said the six core components and once you have these six
+Components properly understood you will be able to participate in any conversation about agents.
+Trust me. You're going to be able to participate
+Seamlessly in any conversation about agents whether it's about designing them debugging them
+comparing different tools reading agent papers
+You would be able to easily flow with the vocabulary
+Yeah, you would now stand
+Literate about agents once you can have these six components nailed down
+But before we go into the components, let us first look at this formal definition of what an agent harness is
+So as a caddy says the harness
+Is the engineered? system
+surrounding a language model
+That turns its single output channel, which is text into action
+persistence and measurable behavior
+Let's take that again. The harness is the engineered system
+surrounding a language model that
+turns its single output channel, which is text into action persistence and
+measurable behavior
+Like I said, the harness is basically the system that is translating the textual output of your models
+into agentic operations, that's what the harness is doing and
+We have agentic actions
+We need to persist state and also we need to be able to measure the agents behavior
+We need to be able to understand what is doing, but let us take that one by one. Let's start with action
+So action is the first main verb in this definition and
+What the harness basically does to ensure that?
+Models can take actions is that it gives the model a surface area that is beyond text
+Yeah, it gives the model a playground. It gives the model a workspace. So it gives it a file system
+It gives it a code sandbox and even things like web access
+It just gives it different environments for it to play in. File system, code, execution environment,
+access to the Internet
+Databases, many more. So it gives it a surface area that is beyond text and what we've described is
+basically an environment
+Yeah, it gives it an environment to operate in. But not just an environment
+It also helps it to execute the things that the model describes
+Yeah, it executes the things that the models describe. Can you guess what that is? Can you guess how
+it does that? Yep tools
+Tools. Yeah, it gives it tools to operate and do what the model describes
+The model describes an action. The harness provides an environment that it can execute the action
+And it will be able to execute the action through a tool Yeah tools
+Execute inside an environment by executing an action described by the model. That is the action part
+of this definition
+Next let us look at persistence. So we already understand that our model cannot retain state and
+this is where persistence come in
+Persistence come in and this persistence can be within a session or across sessions
+Two flavors of persistence for the agent to be able to operate
+So it has persistence within a conversational session what we're going to later on understand as short-term memory
+so that is the memory within your conversation your current conversational session with the model and
+Also what is known as long-term memory and long-term memory can be shared between different sessions
+It is more like what the agent is learning about the user and some ground knowledge that the agent
+is always working with
+So we get to achieve persistence
+For short-term needs and for long-term needs and finally we have measurable behavior
+We need the harness to be able to expose what the agent is doing
+So that as engineers we can evaluate we can debug and we can also get enough information
+To improve the agent to improve the harness to improve the agent's harness must be able to extract
+logs and traces and
+Any form of visibility into the agent's actions that can help us improve our harness
+So from this definition
+We've seen action, which is done by tools in an environment
+persistence, which is implemented in a short term and a long term and
+Measurable behavior. These are three core behaviors that will build into a harness to get agentic behavior
+Now we're still talking about attributes. Let us now look at the six components that make this happen
+Welcome to the components board. These are the six core components. They're going to find in almost every
+Standard harness every standard harness should have this six components
+I've not seen a harness out there that doesn't have any of the six and the first one is the loop
+The first one is the loop. Now, why are we calling it the loop in our demo?
+You realize that we can only call the model once and each call is stateless
+So if we are to have a conversation with the model and we need to call it in multiple turns
+that means we have to wrap a loop around it and This loop is
+To take the conversation history and feed it into the model for every interaction
+We have with it to take the conversation history each time and feed it back into the model
+That's why we call this the loop
+But basically it is the control structure that calls the model in multiple turns
+It's also in charge of dispatching tools and decides when the conversation stops
+It's basically the orchestrator
+around the model
+But like I said, we have a video dedicated to each of these components. So no need to go deep into them now
+Just understand that the loop is what guides our conversation with the model and makes it multi-ton
+component number two is the tools
+The tools. Yeah the items that actually perform the operations
+These are basically functions the model can invoke
+In order to have an effect on the outside world and be to read a file
+To write a file to delete a file to create a directory to query a database to fetch a web page and
+many more the tools
+These where you start getting real agentic behavior by wrapping a harness around your model
+Next we have the context the context. Yeah
+This is everything you feed into the model for every call
+Remember I said we call our model in a loop in order to have a multi-ton conversation with it
+Now every time we call it we have to feed it a prompt and that prompt has to contain everything the model needs
+To be able to give the appropriate answer
+Everything the model needs to give us the appropriate answer that everything is the context
+The context that is what is fed into our model on each call and it contains things like the system prompt
+the conversation history
+retrieved knowledge from static sources and
+Even two results the results of calling tools can also be fed into the context
+So that's a third component in a standard harness. Then we have as number four the environment
+Yeah, the environment is the runtime the tools operate inside Yeah
+Then if you say read a file the tool needs to be able to point to a specific location to pick the file
+If you say write a file it will needs to be able to point to a specific location to write the file. So
+The runtime the tools operate inside is the environment and this can be a file system
+This can be a shell it can be the network or even be a sandbox code environment with
+Boundaries, so the environment is the fourth component in our standard harness. The fifth component is the memory
+Yeah, the memory we need to persist state. So as we loop around as you continue to loop around
+Each iterations we need to persist state for a session
+In the short term we persist state for that session in the long term we extract certain useful information
+from each interaction and plug it into a
+More persistent storage so that we can feed it in whenever necessary in any
+Conversational tone. So we have the memory that I've described earlier has been divided into short term and long term
+And finally as our sixth component, we have the observability
+The observability the harness also needs to contain
+Instrumentation that exposes what the agent is doing
+Yeah, we need to be able to see everything from logs from traces
+We need to be able to expose the details of every single action that our agent is taken
+We also need a vows
+We need a vows to be able to benchmark our agent against known tasks and see its output to see if we're getting
+Quality results. We also need information to be able to debug our agent. So
+Here are your six components for a standard harness
+The loop which is a control structure that guides your conversation with the model the tools which
+are your action takers
+The context which is a construction of information to be fed into the model to evoke the right response
+The environment which is where tools are going to operate
+The memory which is how you persist state an
+Observability which is how you expose the agent's operations in order to debug and improve it for better impact

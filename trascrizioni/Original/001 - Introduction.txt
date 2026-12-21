@@ -1,0 +1,21 @@
+Do you want to build production AI agents but you're confused about all the parts that
+make up a standard agent, memory, RAG, tools, and so on.
+You're overwhelmed by all the concepts that emerge every two days, MCP, A2A, context engineering, and many more.
+You want to know how everything connects together, but you keep getting overloaded with more
+frameworks like Lanchain, QAI, Landgraf, Mastra, and so on, every day.
+Well, you are in the right place.
+This course will show you, step by step, how an AI agent is composed from an ordinary model
+to a full-fledged agentic system like Cloud Code.
+And we'll be doing this by building a complete agent harness from scratch.
+From designing a loop around our model to have stateful conversations like agents do,
+to giving the agent a file system to read and write files to.
+We'll also be giving our agent shell access and other tools so that it can execute code.
+Then we take things up a notch by building a memory layer for our agent to have both
+short-term and long-term memory.
+We then proceed to add other advanced features like assembling context through context engineering,
+executing code safely inside sandbox environments, the ability to execute long-running tasks,
+and observability instrumentation for insight into our agent's performance.
+This is the course I wish I had when I started learning about building AI agents.
+And trust me, you'll feel the same way also right from the very first chapter.
+So if you want to become that AI engineer that understands how everything works and
+connects together, not by guessing, but through systems thinking, join this course right now.

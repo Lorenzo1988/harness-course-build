@@ -1,0 +1,159 @@
+So in this video and basically in this entire chapter, we're going to be
+understanding why we need a harness in the first place, why we need a harness
+for our agent. And we'll begin there by understanding what I would like to
+describe as the raw model problem. The raw model problem. Now basically, the LLMs
+that we're used to today, that's our model, are basically text transformers.
+They are text transformers. Because what they do is that they take a sequence of
+tokens. This is basically what LLMs read your prompt to be, a sequence of tokens.
+And based on this sequence, they try to predict the next set of tokens. So
+basically, their output is a probability distribution over the next token. And
+they keep doing this on and on and on and on until a full response is
+generated. And that's it. That is what these models do. They are basically text
+transformers. They're basically text transformers. They don't have, they don't
+create any side effects. They don't have any memory. They don't have access to
+anything outside of the prompt. They basically just transform text. A sequence
+of tokens going as your input and the probability distribution creates the
+next set of tokens and they keep generating that until a full response is
+generated, which they then send to the user. So the intelligence is real. The
+intelligence is real, but the surface area is limited to tokens in and tokens
+out. That's basically what these LLMs have been doing. Now why does this matter?
+Why does it matter that we understand what this is? It's because most
+developers, and I assume that a lot of people watching this course are
+developers or at least are working in the software industry, we often assume
+that these models are some sort of function in a library. Typical functions
+that we call in a library or in an SDK. We assume that there are some sort of
+functions and what we do is that we call them, they do something and return a
+result. That's how most developers will see an LLM, at least when they are
+interacting with an LLM for the first time. Probably you're calling the
+generate content function on an OpenAI SDK and you feel that, oh yeah, I just
+send in an input, my arguments and I just get a response because the model
+does something. That mental model is wrong for models. Models don't actually
+do anything. They don't take any form of action. What they basically do is
+describe the doing of things. Yeah, they describe doing things. They don't do the
+thing. They just describe how the thing can be done or how the thing is done.
+That's basically what models do. Their surface area is limited to text. They are
+basically taking your input and describing what the output should look
+like. So a model doesn't actually take action. They only describe an action and
+if you're already familiar with a concept like tool calling, you realize
+that what the model actually returns is a tool call. The model doesn't call your
+function. It doesn't call the function that you described to it. It just
+describes back how the function is to be called. That is what the whole tool
+calling integration is based on. The fact that the model understands the function
+and it can describe how the function can be called and it can even tell you use
+it with this argument and that argument. That is the whole thing about tool
+calling. So it's still within the description of things and that is the
+only thing that models can do. That is the only thing that LLMs can do. They
+can only describe how things can be done and this leads to several gaps when we
+actually want these models to operate as agents. Because agents are meant to do
+things. Agents need to have a real impact in our environment, in the real world.
+They need to help us get things done. A model that can simply just describe
+things is not going to cut it. So let us look at the gaps because it is from
+looking at these gaps that we can then describe what a harness is. A harness
+typically in plain English is basically a support system. A harness is a support
+system. It's what, for example, I used to intern in the telecommunication industry
+and one of the things that we did was that we climb masts. We do climb this
+telecommunication mast but we don't just climb it just like that. We wear this
+safety equipment and that equipment is called a harness. It supports us. It
+guides us. It helps us to stay safe. So basically a harness is a support system
+for a thing and we're going to be looking at the gaps that are between a
+model that can only describe things and an agent that needs to do things. In
+between those gaps is where the harness then comes in as the support system that
+helps the model do things. Not just describe but do things. So let us look at
+the gaps because the gaps are what is really going to determine what you need
+in your harness. So the first gap of a model that can only describe things but
+not do things is the fact that there is no execution. It can't execute an action.
+That is the obvious gap. That's the first obvious gap. It can't execute an action.
+The model cannot read a file. It cannot run a script. It cannot query a database or
+even make an HTTP connection or an HTTP request when you need to communicate
+with an external service. The model can't do anything in our environment. It can't
+do anything in the real world but we need it to do that and something has to
+help the model do that. That something is the harness. So that's the first gap. The
+second model gap is that there's no durable state. There's no durable state.
+Every API call on our model is stateless. Anytime you call OpenAI through
+its API or you call Antropics cloud models through their APIs, everything is
+stateless. Everything is stateless. There is no state that is being maintained on
+the OpenAI or Antropics servers. Everything that the model needs to know
+has to be referred to the model each time it needs to return a response. What
+you understand as conversation memory is basically an illusion that is created
+by simply sending all the previous messages back into every subsequent call.
+It's an illusion. You are just basically taking everything that you have
+received as response and everything that you've sent as a message in the
+chronological order as a conversation history. You are replaying it every
+single time into your model call. That is what the conversation history is about
+and that is why your models that you've been chatting with, especially through
+your chatbots, Gemini, Cloud and ChatGPT, that's why it feels like they remember
+stuff. They actually don't remember anything. The messages, the entire message
+history is just being replayed. And once the context fills up or the session ends,
+the model remembers nothing. The model remembers nothing. When your session in a
+particular context window is filled up, the model cannot remember anything
+beyond that. Yeah, it has maxed out its working memory. But for an agent that is
+going to act on our behalf, we need it to remember things. We need it to remember
+us. We need it to remember the activities we've done. We need it to remember that
+alarm we need to set. We need it to remember what we discussed three weeks
+ago. That persistence is not something we can get from the model. Like I said, the
+model remains a text transformer. We can't get that persistence from a model. We need
+to get it from the harness. So this is the second gap that we need our harness,
+our support system to fill up. The next gap that we'll experience by using just
+a plain LLM is that there's no fresh knowledge. There's no fresh knowledge
+beyond the model's cutoff date. That's the model's training cutoff date. It
+doesn't have any knowledge beyond that. So if the model, let's say, okay, this week,
+or the last week, this week, Arsenal won the Premier League. Yeah, Arsenal won the Premier
+League. Today is the 22nd of May. So Arsenal won the Premier League this month, this week to be
+specific. Let's say our model's training cutoff date was actually March of 2026. And we ask it,
+who won the Premier League in 2006? It won't remember. It can't remember that because its
+training cutoff date was March 2026. And by that time, the winner of the Premier League had not
+been decided yet. Or we ask it, who won the NBA title? We don't even till today, we're still in
+the NBA playoffs, the conference playoff. So yeah, the conference final. So we don't know who won
+that yet. But if a team eventually wins it down the road, I think around July or something,
+this model is not going to know. This model is not going to know because it's training cutoff
+date is March 2026. Anything it needs to know has to be injected through the prompt. It has to be
+injected through the prompt, you have to keep feeding it into the prompt. That is actually
+called in context learning, you have to feed it into the prompt. There's no way for you to get
+fresh knowledge asides that. There's no native way for you to just pull fresh knowledge asides
+it being fed into the prompt. So our harness also has to take up the job of passing in any fresh
+knowledge that our agent needs either by querying a website, querying our database, any sort of
+query needs to do, any sort of knowledge base it needs to be exposed to so that we can keep feeding
+it into our model. Our harness has to do that job. The model itself is not going to do that job.
+Another gap is that there's no way for the model to actually verify what it does. Of course it can
+output a response, but it can fact check itself. Yeah, I know some of you might say,
+why don't you feed it into another LLM and it will verify whether that LLM is right. Yeah,
+that can work to an extent, but when it comes to truth, when it comes to truth, not things like
+probably just verifying whether a document is well written, whether it's grammatically correct
+or stuff. When you're trying to verify truth, when you're trying to ground truth, stacking layers of
+unpredictability that's just having models verify each other, it's not going to cut it.
+So there's no way for a model to actually verify that what it is doing is correct. It can generate
+code, but it cannot run the code to see if it works. Yeah, it can run it. It can produce a
+summary, but it cannot say, yeah, let me compare that summary with this truth to check fidelity.
+It can only claim correctness and it does that with a very high level of confidence, which is
+one of the limitations of models today. But claiming and verifying are different operations
+and only one of them is available to the model, which is claiming. The model can claim. In fact,
+the model will do a lot to claim. If you tell it is wrong, it will also accept, but probably you
+are wrong too. So it doesn't even know whether it's actually correct. Yeah, models are getting
+smarter these days. I think from opus 4.7, I'm beginning to get a little pushback sometimes
+when I tell it, yeah, why is this this? I thought this was this. Why are you doing this like this?
+Sometimes it tries to kind of argue why it does that. So you're getting smarter, but still,
+these are probabilistic machines with no soul. So they can't actually, uh, I can't take the award
+100%. So the model can't verify that it is correct. The honest has to be responsible for
+creating a verification system around the model's output. Yeah. That's to be able to create a
+verification system around your model's output so that you can know that, yeah, this is actually
+correct. This is actually good. For example, these days when I use cloud, I use cloud code.
+When it generates code, it tries to run it within a sandbox so that I can verify that. Yeah,
+this code works. Then it then returns, uh, it responds and say, oh yeah, this is correct.
+This is valid and all that. And that's because a harness has been built around it. But the model,
+the pure model itself cannot do that. Yeah, it can do that. Now the final gap, when we're trying to
+translate a model into a fully autonomous agent is that the model has no environment. The model is
+without an environment. It doesn't have a body. Yeah. It's basically a brain. It doesn't have
+a body. It's not something that's sitting inside a Linux box with Python and gets installed. No,
+it's not sitting anywhere. It is basically just a mathematical function being evaluated on a GPU.
+If you want to use something like pandas, uh, say you want to install pandas or you want to
+use a browser, something actually has to install pandas. Something actually has to give you a
+browser. And those type of environments is something that we need the harness to provide.
+It is the harness that is going to be providing the environment, not the model. So this is also
+another harness responsibility. Execution is a harness responsibility that's taking actions.
+State is a harness responsibility. Getting fresh knowledge into the context of the model
+is a harness responsibility. Verifying that what the model outputs is correct is a harness
+responsibility and providing an environment in which the actions of, or the actions described
+by the model can be executed is also a harness responsibility. So I believe from these gaps,
+you've been able to understand why we need a harness. But in the next video, we're going to
+run a piece of code that is actually going to show these gaps. And then we can start filling
+these gaps by introducing features that close these gaps into an agentic harness.

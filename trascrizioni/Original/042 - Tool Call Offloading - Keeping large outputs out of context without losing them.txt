@@ -1,0 +1,403 @@
+So in the previous video, we looked at compaction and compaction already takes care of a lot of those problems of
+Context rots things like repetition bias lost in the middle problem and all those kind of stuff
+But one activity that compaction
+Or rather that quickly just degrades some of the gains of compaction almost immediately is two calls two calls
+You compact let's go about compaction you compact and you get your gains then you get a two call
+There's a bash tool and it just dumps 500 lines of build output back into your context
+I'm for you know, it the context is getting bloated again. And most of these are not even
+relevant to the entire scope of what you're trying to do in your current session and the crazy thing
+is that two calls like bash like
+Web search and we got a dump a lot of output
+Yeah, they can be very very large and they mainly contribute to that distractor amplification problem
+So while compaction already takes care of a lot of the failure modes that we looked at in the very first video
+We need to deal with tools, especially we need to deal with tools
+Especially and we're going to be dealing with them through a method called tool offloading tool
+offloading because tools accumulate
+Silently they accumulate silently and gradually keep dumping a bunch of information
+That would be distracting our model and most of them are only even relevant for one turn by the next turn
+They already steal information and they're not going to be relevant ever again. So we need to take
+care of tools, especially
+Like I said, we're going to be deploying a strategy known as tool offloading. So what do you have in
+a tool offloading operation?
+So we get a tool call
+let's say there's our tool call
+It just called is our tool call information is what our tool called dumped into the context now most two calls
+And you may have seen a lot of this in your stack traces and let's say we have a stack trace that talks about
+An error most of the useful information is at the very top and at the very bottom
+Most of the useful information about tools
+About let's say like it stack trace
+For example is at the very top at a very bottom most of time when you are reading an error in VS code
+You have the exception raised just dumps a bunch of stuff
+By the time you look at it
+You realize that the first few lines and the last few lines are the only ones that contain
+reasonable information about the error
+So that's similar to our two calls behave. Most of the important information is at the very top and
+at the very bottom in the middle
+We just have a bunch of fluff
+We mostly have a bunch of fluff not all the time though. Not all the time. Well most of the time
+We have a bunch of fluff. So
+What tool offloading does is that it keeps this section which is called the head
+Keeps this section which is called the tail
+It then offloads this guy let's give it a color now so that I can be distinct it then offloads this guy
+into the file system
+So this is the offloaded it
+Offloads this guy which is a lot even judging by its size is most of the tool call
+But most of the time this is where you find relevant stuff. So it uploads this guy and it replaces
+it with a pointer
+Plays with the pointer, but it looks like this at least one that we're going to be creating in this
+course. It says offloaded
+let's upload a portion and
+It will just point to the location. Let's say the offloaded part. You can find it at workspace slash tool outputs
+Now tool output tool outputs
+You can find it at workspace such tool output then we give
+This the format we're going to be using which we're still going to mention in some of the design decisions
+The way we're going to be naming the file name is I will start with the tool itself. Let's say bash
+Say bash, then we're going to put a timestamp here
+We're to put a timestamp that it ran so that the model can also detect how relevant it is to the current conversation
+So if it is early
+In the conversation can oh, yeah, the last one or the previous one and all those kind of stuff
+Let me reduce the size of this as a small medium
+So it just replaces it with this pointer
+Places with this pointer like yeah offloaded. Let me remove portion
+So just is offloaded and it tells you yeah
+I flow offloaded it to this place if you ever want to get it
+Just go and set this file if what is in this middle is ever relevant to what you want to do
+You can set it here. So
+Basically replace this old offloaded beats with this pointer with this pointer and that's what goes into this context
+This is what goes into the context the head portion the pointer and the tail
+Whenever the model needs if it cannot get its
+Information from this head and this deal which it will do most of the time
+It can refer back to this offloaded beat to get what he wants as simple as that
+Basically how to call offloading works
+So we're going to implement this and similar to compaction is also a science and an art
+You have to tweak things you have to measure things you have to adjust
+Strategies to make sure that you're getting the best out of this strategy. This is your design
+We're going to show you what a strategy looks like then you can add your own experience your own
+context your own algorithms and any
+type of optimization
+Improvements to this strategy. So to call offloading. That's what we're going to be implementing in this video
+But before we go into the implementation, let us look at some design decisions
+So to design our to call offloading system here are the decisions that we are agreeing upon
+You can always change these decisions based on your own implementation
+But for this particular island that we're building in this course, these are decisions that we're agreeing on
+Now first we're going to be counting
+Characters in our to call output similar to how we count tokens
+Similar to how we did for rag where we are the chunk size and stuff like that
+So we're going to be defining a character threshold to just help us to count
+Our tools and be able to set delimiters for where we want to offload
+Also, like we said, we're going to do a head tail truncation. Not just the head not just the tail
+We're going to have the head and the tail in context and we offload everything in the middle
+Also, we're going to be creating our
+dumps by to calls
+Every to call every single to call is going to be dumped
+We're going to be dumping every single to call into its own file
+So if we run a bash tool is going to have his own
+Dump with his timestamp attached to the file grab another bash tool after that that bash tool is
+going to have its own
+Dump with his own timestamp attached to his file name. We're going to be seeing that very very soon
+also, our offloading is going to take place in our
+Dispatch function dispatch function our tool registry. That's where all the two calls are taking
+place the actual calling of the tool
+So that's where we're going to be offloading
+That's why we're going to write a logic that is going to be helping us to offload our two calls into
+files for reference later also, our read
+Tool is not going to be offloaded
+We're going to exempt our read tool from being offloaded
+And this is because our read tool is what is going to be reading back the file if we need it if it is needed
+Remember if it is needed if the model comes to a point whereby it actually needs to go fetch the full result
+The read tool is what is going to do that
+so if we're offloading the read tool that is just going to break the old strategy because the read
+tool is also going to be
+Truncated and we're not going to ever get all the full context
+We're never going to get a full context. So the read tool is going to be exempted from being offloaded now unlike
+The compaction which is purely honest and false as you can see when we're dealing with compaction
+We just got a compaction prompt on its own, but we have to touch our system prompt for our tool call offloading
+We're going to have to tell our system prompt because we need to tell our system prompt that yeah,
+if you see that marker
+Within any tool call information that is returned back into context
+We're trying to tell you where to get the file where to read the file if you need extra information
+based on that tool call
+So we're going to nudge our prompt so that I can understand that we now have tool offloading implemented
+So with all these decisions wrapped up, let us go into VS code and implement tool offloading
+Now before we start I made a mistake in the last lesson this
+Particular file that we get ignored. I wrote it as this. I wrote it as this I
+Believe or I think I did something like this It
+Was just wrong anyway, what I did was wrong in that video and you need to reset it back to this
+So this is what you need to have
+Your get ignore so that you don't push your honest folder. That's this dot honest folder
+You don't push it to your GitHub repo. You don't want all your compacted information to be going to your GitHub repo
+So yeah, there's a quick fix
+Now let us begin now before we even get started on the offloading system itself
+We're going to be extracting our workspace our workspace variable. We're going to be extracting it from file system
+Could be extracting it from file system into config
+we're to extract it into config and the reason is because
+the offloader we create we need to know where the workspace is to write to the workspace our folder and
+Importing workspace on file system is going to create a secular dependency between our offloader and
+the file system and registry models
+So want to extract workspace into config so that they all access workspace from there
+Now to do that first thing I'm going to do is go to the config file and at the very top first I'm going to
+Suppose inside let's go to the very top
+The first I'm going to do is to import the path variable or a path model rather to import that from partly
+So get that in we'll then bring in the workspace section. I'll be at very top
+Yeah, workspace deserves that position at the very top. So now we have workspace
+Inside the config file and we can then go into file system. I'm going to file system
+Where's that tools? Yeah tools file system. Then what I'm going to do is take out these two lines
+They are now in config I'm going to
+Substitute them with an import. So from honest config
+We're going to import
+Imports workspace. That's a cleanup. We need to do before we begin then inside config back inside config
+We need to add a new section for our to call of loading operation
+So I'm just going to go to the bottom as we've always done for new features
+Which are the new section for tool offloading go down a little bit and here the first thing we
+define is the threshold
+The threshold before we consider a tool to be offloaded if the tool supplies a small amount of
+Information there's no need to offload. There's no need to offload. But if it's more than 1,000 tokens
+We want to offload it want to offload it the character conversion
+We're going to be doing for tools is also for characters by token
+So if it's more than a thousand tokens want to offload it does like 4,000 characters
+If it's more than 4,000 characters, we want to offload the tool. So this is what you are going to be using
+This is the knob you're going to be using to control the threshold for your tool offload
+Similar to what you have here your compaction threshold and all that
+That's for the compaction operation. Then we also created these two variables
+one for the head offload and one for the
+Tail offload this head offload tells us how much of the head of the token want to keep this tells us how much of the
+Tail want to keep and the rest just is in the middle
+The rest is the offloaded stuff is what we're not going to have in our context
+It's what our marker is going to point to so these are also things that you can tweak
+Based on the performance of your offloading system
+And later on I'm going to show you how to use this to kind of turn off the old offloading system
+If you don't want offloads if offloads are behaving quirky
+You can just increase this to an unreasonable amount and I would just turn it off basically
+So, yeah, we have these systems in place the next thing is to create our offloading system
+Now we're also going to context
+into context and
+We'll create offloader.py
+Offloader.py just going to grab the code for that and drop it in here and now with the code in place
+Let us go through the whole thing
+Tool offloading intercept oversize tool outputs keep only head tail in context write a full output
+to disk inside the workspace
+Okay, so we import the usual guys datetime for our timestamp pathlib for our file paths we get our
+Configurations mainly the offload configurations and our workspace our characters per token which we
+want to use to define how we are
+calculating tool output size
+Then offload directory is going to be offloaded to a dot tool underscore outputs folder inside our workspace
+That will enable it to easily read it or it to to easily read it then we created is never offload
+Tools variable which is going to basically contain a set of tools that we don't want to offload like
+don't offload these tools
+For now, you just read you just read
+we create a helper function for offload directory, which is
+That tool outputs directory inside our workspace then this helps us to calculate our tool size in terms of tokens
+This is going to create our offload path. Let's create our offload path, which is basically like I said
+The workspace then the offload directory
+Then the tool name is going to be the name of the tool that we are offloading can be bash can be web search
+Then concatenated an underscore to the timestamp
+When that's offload was done
+Get this just close this functions
+Okay, so then we have a workspace relative
+This is just a gate to make sure that we are our path is relative to the workspace
+then maybe offload maybe offload is going to check the token count of the tool output and
+Determine whether it needs to be offloaded
+So if it doesn't pass this thousand tokens that it won't offload
+So first it checks that yeah
+The tool is not in this never offload tools if it's in it
+It'll just return the old two results
+That is what our read function is going to do or a tool is going to do just dump its entire results all the time
+Well, like other tools that may need to be offloaded then total tokens
+We just calculate our tokens and we check the total token counts and is less than the threshold then
+we just dump the results
+If not, we grab our head
+We grab our tail
+Then we offload so we create the offload part and then we write our offloaded results to the offload part
+So we just want this in a try card block if it fails, which you just pass through that's fine
+It's also the kind of thing we did for compaction. Even if we don't get a log, it's kind of fine
+We just go with it right field
+We deal with that later. Most tools are basically relevant for just one turn most of the time
+So that's an error we can choose to live by
+Oh, yeah, you can still had more logic around here to make sure that it always writes to the offloaded part
+Then we get the part of our offloaded
+Tool call so we can print a message that yeah
+We offloaded these amount of tokens from this tool output and you can find them here
+We always print that in the harness or through the harness so that you can always see that. Yeah, this was offloaded
+So we just print that
+Entire message so I can always know that. Yeah
+This was offloaded
+so then we create the marker the marker that is going to go into the
+Tool called actually goes into the context the tool call result that goes into the context
+So, you know, we got our head we got our tail then that marker that I said will be in between it will show
+This is a truncated see offloaded tokens of output then full output at this part
+Call read on this part to fetch the missing content
+So that's that's what is telling our model if you ever need to get the missing content
+Yeah, call read on this part. So
+Return that head marker tail format that we want to be what should go into our context head
+Tail and just a marker so it offloads the entire thing to disk. So I think that's the last method. Yeah, so
+Maybe offload good. Our next thing we're going to do is to wire these into dispatch. We need to wire these into dispatch
+So to do that, we need to go into our registry
+Our registry is inside the tools folder, so we're going to register it or py
+The first thing we're going to do here is to import that maybe offload function import maybe offload
+Then we're going to go into dispatch. Let me just search for dispatch
+So go to the dispatch section and I'm just going to look for the try catch block or try except block rather
+That is there and we'll replace it with a version that calls maybe offload so get the results
+It gets a string representation of the result and it returns maybe offload so maybe offload wider offload it or
+Dump the full result if the total result is not up to the threshold that we set for the tokens
+So yeah, maybe offload is going to take care of all that for us
+So I don't get on the full result if it's minimal or offload it if it's too much, so that's fine
+Now let us update our system prompt update our system prompt so that it can be aware of all these
+new rules Going to open
+Let's go to prompts
+That's prompts inside harness go to system.txt
+Now here we're going to be adding a new
+Guidelines section good be adding a new guideline section and some more instructions are going to be
+coming into the guideline section in this
+Course as we continue to develop this harness, so going to add a guideline section and it's going to be under here
+Where it says more and this is going to contain for now guidelines for tool offloading and there's
+some guidelines for tool offloading
+So this says always use the read tool to fetch the part in the area mark truncated when you need the full output of a
+Previous tool call the part is workspace relative the same as other file path you use with read
+Never use recall to look up information from a previous to call in this section now
+These are to be there because when I was building out this recall was giving me
+headaches call was giving me headaches recall is a very powerful tool because it's kind of always
+Prioritized when you're looking for information because it's always things that you are trying to
+look for your own private information
+So when you especially when you use the word like we when you use our
+It just assumed that you're talking about indexed private information. So
+Says never use recall to look up information from a previous to call in this session
+We call only such is the project knowledge corpus for content from earlier web search read or bash
+outputs in this session use read on the path in the truncated marker or
+Reason from the add till snippet already in your context
+Just this was very very important. This is doing a lot of every lifting never use rights to write to results anywhere
+this was another issue that I faced because I was trying to like look at to call results outside of the workspace and
+It was it was just a crazy thing. I was getting into some infinite loops with right and they were quite ugly
+So right should always write into the workplace never use right to write to results anywhere to
+results are managed by the honest
+You consume them. You don't write them
+So I had to just block right from ever trying to write to results
+For some reason the model found a way to escape that when I didn't have this
+Instruction and it just kept trying to use rights to write to call
+Results, but yeah loads of thinking and decisions go into designing a harness and you're going to
+experience some of them even as you try to
+Expand this harness does always know that you have your soft constraints in your instructions your
+system instructions and all that
+But if some things are becoming too flaky you might need to introduce a hard constraint within your harness
+So yeah, we have this instruction here
+Then we're also going to go down and add some instructions about the tool of loading
+That would just be after our bash description. I think that's here by stops here
+Okay, so add something here this starts here. It says tool outputs may be truncated when they are large
+So if you see a marker like this
+The middle of the output was offloaded to disk to keep your context lean the file lives inside the workspace
+So read which is it the same way it reaches any other file
+You still see the head and tail if those are enough to answer what you need proceed normally if you need the missing
+Middle content follow the guidelines at the top of this prompt call read on the exact part of the marker
+Do not call recall the offloaded file is not in the knowledge corpus
+Serious instructions are to be added for this to not go off the rails
+So yeah, just part of the non-deterministic nature when working with LLMs and on top of this
+We are still going to add something else because you are something else
+We're going to recall we call is in memory, right? No, we're calling Iraq going to recall
+Go to recalled or py
+Let's put this aside
+We're going to go to the recall function itself
+Go to call function
+Now in this do not use section. Let's scroll down. I'm just going to replace everything with this
+new version to replace everything
+Version and some of them are what you already know do not use recall for session memory public knowledge
+Current events the changes start from here direct file reads if you know the exact file use read
+Content from previous two calls in this session
+That's previous web search results previous read outputs previous bash outputs those leave either in your context
+Which is a detail or in offloaded files inside the workspace at dot tools underscore outputs
+Referenced by this truncated marker use read on the markers part
+We call only such is the project knowledge corpus and is another place where you can hang another constraint
+You can hang constraints inside your tool doc string because your tool doc string is basically
+prompt engineering for your tools
+You're telling the model when to and when to not call your tool
+So we have to come here and add an extra gate so that it would not use
+Recall for situations is not supposed to use we call for for example
+This tool call offloading issues that I experienced when I was building this out
+So that's why a lot of those information have been added. So now that seems to be all let's save this
+I'm to save this and let us run our honest session
+Now, by the way, if your workspace is a git repo, you might want to add a gitignore to your workspace for two
+Outputs, let's go to our workspace
+Yeah, I want to add a gitignore here if your workspace is a git repo, but if it's not
+Well, you don't need to bother you don't need to bother
+Let's test this out
+We're going to be giving it a simple research
+Operation that we know will generate a tool call
+Definitely a web search
+But it has nothing to do with our current project in the workspace
+So we don't we don't really need to delay the workspace for this so we can just leave the workspace
+Let's pull up our honest. Like I said, always make sure that docker is running for you on your demos
+Try an error if it's not running so good
+Good. Our honest is running. Now. Let us see an instance of
+Tool offloading. I'm going to tell it to search for detailed
+Information about how transformer
+Attention works search for detailed information as specifically mentioned detail because I wanted it
+to I wanted to pack a lot of stuff with it
+our transformer attention works and Summarize
+the mechanism in three sentences in three sentences
+so search for detailed information about how transformer attention works and
+Summarize the mechanism in three sentences. Let's hit that this would definitely have a web search.
+So you see web search
+Definitely web search and you can see that it says offloaded
+1195 tokens from the web search into this location
+Perfect. Perfect. It's working fine. We told it to summarize in three sentences
+So it says transformer attention mechanisms utilize self-attention to way imputes tokens differently
+Allowing models to emphasize relevant information in a sequence while capturing
+Dependencies and other blah blah blah blah blah complex stuff. So it did that we got our offloading information
+It says offloaded this amount of tokens to this file
+Our context indicator is still working fine. Of course, it's not going anywhere
+That's just cool. Now. We go up here and we open our workspace. You can see tool outputs
+You can see tool outputs. This is where it is keeping the tool outputs and you can see the web search
+We just did says web search and it dated it dated it according to the current time that I'm running this
+Particular demo. So we did edit you see the information is a lot, but all this was offloaded
+All this was offloaded to this file, but it was still able to answer us
+It was still able to answer us using what he got from the ad and whatever detail also contains
+But now I'm going to request something that I know it won't have in its head and it's still
+You see it does a couple of sources source 1 source 2 That's 3
+For I think it's up to 5 that's 5 sources. So that's good
+So now let us ask it for something that would make it reach for this file. We suddenly got
+Curious and want more information. So this some reason enough wanted to reach for that file to do that
+I'm going to tell it look at That's Sources
+Three four and five
+From that search
+From that search and quote specific
+Technical claim quote one specific. Let me go back quote one specific
+Technical claim from each the exact wording from each Sources
+Snippet and not the search
+Summary, so now I'm giving it a query that will make it reach into that file
+So look at sources three four and five from that search and quote one specific claim from each
+The exact wording from each sources snippet not a search somewhere now
+You can see look at the sources. You can see look at all the sources
+I'm trying to be specific here because I really wanted to reach into that file
+But as a user the user doesn't really know what it came with
+But he knows that for each to perform a web search it most likely search some sources
+so you can tell you that yeah, look at those sources look at those sources and
+Quote one specific technical claim
+Mine is being more direct because I cannot look at the file and I know what is there
+So let us see what it does. Yeah, let's give it this I
+See is reading because it's looking for each source is reading. So it's one
+So it's two so it's three
+It reached into each one of them, even though it is sus three sus four sus five
+But it's listed them as one two three, but call the read call for each of them
+extracted that and
+Says sus three is data camp and says this self-attention module enables the model to capture
+contextual information from this
+entire sequence sus four is medium sus five is IBM
+So we have been able to see how to call offloading is working
+We are able to offload our two contents into the file. Where's that offload message?
+You see we offloaded into the file so that we don't have everything in our context
+I'm just still able to reply us with the summary that we needed or when we needed more information
+we reached into the file see our model read into the file our agent read into the file and
+Put out those sources for us and give us the information that we needed to call offloading in play
+How exciting is that now?
+Like I said, if you're playing around with to call offloading and sometimes you're seeing some quirky behavior
+I like you know what I I don't think is what it I just want to turn this off
+Let my honest just walk with all the two results coming back into context
+I can live with that know that you can come and turn it off. You can come out on it off
+by going to config Go to config
+So you can simply come here and crank it up to like a
+Million tokens. Yeah, crank it up to a million tokens and everything will be fine
+It will be turned off because there's no to call offload
+There's no to call results that is going to hit that million token and is not even a million
+characters is a million tokens
+That's like four million characters. So no no to call is going to bring all that
+So this this effectively turns it off this turns it off
+But how cool is that that we now have our two calls being offloaded and we no longer have to worry about that junk
+Until we need it

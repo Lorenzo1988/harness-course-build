@@ -1,0 +1,137 @@
+So, I'd like to welcome you once again to that video that always ties everything we
+have done in a section together, our hands-on task.
+And in this video, we're going to be asking our honors, our agent, to run or advise us
+about a Kafka migration task.
+We're basically going to ask you to produce a migration plan for Acme Corp's Kafka client library.
+Now, we want to be able to test the different things we've implemented in this section.
+We want the agent to look up our current Kafka usage via recall in our Kafka ADR documents.
+Then it should search for the current Kafka client library version using web search.
+And at the end of the day, it should synthesize everything, relate the breaking changes with
+our specific patterns, and just produce a proper migration plan.
+Then it should write everything into a KafkaMigrationPlan.md file in the workspace.
+So we even want it to produce an artifact.
+And at the end of the day, we want to close our session and see all that memory consolidated.
+So memory in action, recall from RAG, and web search, all in one go.
+Let's get into it.
+So first, like I always say, you want to make sure that Docker process is running.
+So make sure your Docker process is running.
+Also make sure that your API keys for OpenAI and Tavili are there. So that's good.
+Let's also make sure that we run our migration, or rather run our index.
+So run index with RAG index.
+Let's put that correctly.
+So let's run our index.
+Let's make sure that everything is fine, just in case you didn't run the index last time.
+So I'm running it again also.
+So run our index.
+Also, we want to have a clean workspace.
+We don't want all that web scraper stuff and it's agent.md hanging around.
+So I'm just going to delete the current workspace.
+We want everything fresh.
+That's all good.
+So that's everything we need for our setup for this.
+So now we can pull up our harness, enter. So we're in.
+And now we should have a new workspace with a blank agent.md. Good.
+That's just a template. So that's good.
+Let's go back to our session.
+Now I'm going to be dumping our prompt here.
+Now this is a long prompt and detailed one.
+So I'm not going to type it out.
+We're going to read it.
+But so that it'll be available to you to test, I'm going to dump it in the exercise files.
+And I'm just going to call this memory search prompt.
+So I can have access to it.txt, memorysearchprompt.txt.
+So from this lesson, you have access to this.
+By the way, I also think we should move our scripts to exercise files.
+I think it's better that way.
+We should have scripts on one side and exercise files in another folder.
+So I'm just going to move scripts here into exercise files. Good.
+So you can always see the verification scripts there and any other scripts that we run later on.
+And prompts here probably will be in its own folder too.
+Let's create a folder for that. Prompts.
+So memorysearchprompt, go into prompts. Good.
+So that's better organization.
+So everything is contained in the exercise files, your sales.csv, the verification scripts,
+and any prompts that we add later on. So that's good.
+We are honest already, so we can begin.
+Now I'm going to paste that prompt here.
+And this is what it says.
+Our Kafka client library is at version 2x.
+Research the current latest stable version and produce a migration plan for us.
+The plan should cover one, the target version, two, the key breaking changes between our
+version and the target, three, how these changes intersect with our specific Kafka usage patterns,
+and four, a suggested rollout order.
+Reference our ADR where relevant, save the plan as Kafka underscore migration plan in the workspace.
+Sorry, there are some smooshing around because of copying and paste here.
+Let's just, let's fix that and make sure that your exercise files don't have that.
+Don't worry, we'll get to our harness.
+I know you're waiting for that.
+Let's just make sure the exercise files don't have that.
+Let's take this cleaned out one.
+Yeah, I want to save it.
+Let's take this clean one.
+Let's put up our agent, going to crash out exiting this, that's clear.
+Let me delete the workspace again.
+Let's make sure everything is cleaned out. Okay, good.
+Now let us bring back our harness. Good.
+Now let's paste the proper one, yeah, the one without any of the smooshed text.
+So our Kafka client library is at version 2X.
+We start the current latest stable version and produce a migration plan for us.
+The plan should cover one, the target version, two, the key breaking changes between our
+version and the target, three, how these changes intersect with our specific Kafka usage patterns,
+and four, a suggested rollout order.
+Reference our ADR where relevant, save the plan as Kafka underscore migration underscore
+plan dot MD in the workspace. Let's run this.
+We're going to see the tools that are being called, which is cool to see that our lists are working.
+So we have web search, web search lesson in play.
+We have recall, rag lesson in play.
+Already covered those two.
+So rag is working, web search is working.
+And yeah, it calls write to write that plan. And it's done. It's done.
+Simple and sweet.
+And it says the Kafka migration plan has been created and saved as the file name that we give it.
+And it includes the target version 4.3.1, our version was 2X, breaking changes, impacts
+on specific usage patterns, and the suggested rollout order.
+Let me know if you need further assistance.
+So that's awesome.
+Very, very awesome.
+We've seen the tools that were called.
+It searched for the current latest stable Kafka client library.
+It called Kafka client library usage patterns from the knowledge base of the company that
+was called Acme Corp.
+Then it wrote the file with this content.
+Let's go and see the file it wrote for us, our workspace, has it put anything in agent.md? I doubt.
+Nothing yet. That's fine.
+We look at our Kafka migration plan.
+Brilliant, brilliant.
+Target version, the target version is now 4.3.3.
+Key breaking changes, configuration changes, API changes, serialization changes, consumer,
+group management, feature deprecations.
+It's going from two to four, so definitely there'll be a lot of breaking changes.
+So three, impact on specific Kafka usage patterns based on our usage patterns from the ADR,
+OAuth2, Kafka for inter-service messaging, blah, blah, blah, blah, the routing engine
+now does iVolume.
+So it just gives all that.
+Suggested rollout order gives us a step to roll out the migration and refer to ADR OAuth2
+for ongoing decisions and impact assessment of adopting Kafka. Awesome.
+This is awesome. Love it.
+So as I said, there's nothing in agent.md yet.
+Let us bring our harness back up and let's just quit.
+So consolidating memory, memory updated, goodbye, stop instant box, and done, and done.
+So we've seen our web search in action with this tool call.
+We've seen our RAG in action through a recall.
+Our RAG tool is always there for us every time we need it.
+Now let us see that our memory is also doing its thing.
+So go here, go to agent.md, and lovely, lovely, you see, project identity, Acme Corp, blah, blah, blah.
+The engineering team owns four core services and all that, TypeScript, we run on AWS.
+The primary data store is Progress, but this is quite funny, but it's going to tell us
+about what Acme Corp does.
+So but in decisions, they adopt Kafka as the primary message bus between services managed,
+blah, blah, blah, blah, blah.
+The active tasks, the active tasks that we're currently migrating our plan for upgrading
+the Kafka client library from version 2X to 4.33, it has been developed and documented in this tool.
+So it could do a better job, but at least we know that it is doing the job, it's updating it.
+It's probably a smarter model than GPT-4, meaning it's going to do a better job.
+But as you can see, it's trying its best to give us the context of the project, it's about
+Acme Corp, decisions made, which is Kafka as a primary, this thing, that's part of what
+it got from the conversion history, and the active task it got that support on. Awesome.
+We've seen web search, we've seen memory, and we've seen RAG all working seamlessly.

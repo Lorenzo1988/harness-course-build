@@ -1,0 +1,729 @@
+So let's face it, our agent.md hasn't really been working as we would like it to do.
+For example, we just run this project,
+we developed a scraper,
+wrote a bunch of scripts, developed a scraper,
+had this JSON file developed,
+but nothing was updated here.
+It didn't tell us about what the project is about,
+the conventions we used,
+the decisions we made, nothing.
+This file has not been performing as we would want it to.
+Rightfully so, because the mechanism for managing our agents.md has a bunch of issues.
+We introduced it back then because we were trying to test out our right tool,
+and our agents.md was one of the examples that felt like a real teaching moment,
+but it has not been given the right infrastructure to actually work well.
+Right now, we just simply have an agents.md file.
+We know that it is auto-created.
+It has this five-section template, the five, right?
+One, two, three, four, five.
+Yeah, it has this five-section template,
+and we know that we auto-load it at the beginning of our session as an agents.py.
+We do that. That is somewhere around here.
+So we load it here. So that's what we have now.
+Updating it has not been as effective as we want to.
+So let us look at the problems that we currently have with our setup,
+and then we'll look at how to fix it.
+So currently, these are the issues that our agents.md setup is facing.
+The first thing is that the right mechanism that we used,
+that's the mechanism we're using to write into the file,
+is using the general right tool.
+And because of this, the model has to reconstruct the old file each time.
+It has to remember each section.
+It has to avoid clobbering existing content.
+There are just multiple ways to go wrong
+when you write everything over every single time.
+So we have that problem.
+It cannot intelligently identify the sections to update and how to update.
+That's the first thing.
+The second thing is that the right trigger is a soft prompt guidance.
+It is what we earlier referred to as a soft constraint.
+Telling your model things like update-agents.md
+when you learn something worth remembering is kind of subjective.
+So like I said, everything you put in your prompt
+is more of suggestions to the model.
+It can decide to go with it, and sometimes it can ignore it.
+The model, just like our brain too,
+learns to kind of pick the easy path to solving a problem.
+So if it sees that you're not so bothered about its performance so far
+without including the agents.md or without updating the agents.md,
+it will just ignore it.
+Yeah, you say you're fine, it's fine too.
+So some sessions would write, some won't write,
+some we even have to explicitly tell it,
+please update your memory before it remembers.
+So that's one of the problem with soft constraints,
+as we've discussed earlier,
+and we're going to be taking care of that too in this section.
+Also, there's no end of session review.
+There's no way to look back at the whole thing and say,
+okay, looking back at everything we just did,
+can you update this memory with what matters?
+If the model decides not to capture anything in session,
+then we have nothing.
+Every single information that could have been helpful in that session is lost.
+We have no way of getting them back.
+So every single thing we have so far leaves writing memory
+to the model's discretion, and we need to remove that.
+And to do that, let us look at four ways we're going to be tackling this.
+So to fix our agents.md problem,
+we're going to be adding four things, or rather doing four things.
+The first thing we're going to do
+is that we're going to have a dedicated remember tool as this guy.
+We're going to have a dedicated remember tool
+that is going to take a category.
+A category is simply an edit in the agents.md file.
+It's going to take a category
+and what we want to have added or updated in that category.
+So it's going to take those two,
+and it's going to use it to update just that category.
+So with that, we can actually make surgical changes to our agents.md file.
+We don't have to rewrite everything all over as the right tool has been doing.
+So we're going to have that.
+We're still going to leave it to the discretion of the model to call it,
+but our tool is going to undo the entire IO operation.
+The model will just provide the content.
+So this remember tool is going to be the one
+that is going to be performing our in-session memory updates,
+and it will make sure that even if that session crashes,
+we already have some things updated.
+But remember, this is still at the discretion of the model,
+so it can choose to forget it.
+It can choose to forget calling it,
+and I faced that a lot when I was running the demos
+and I definitely expected to still do that in this particular lesson,
+but we'll get to the fix for that soon.
+Next, we need to add a hard refusal for our right tool for the agents.md file.
+We don't want our right tool to ever update agents.md.
+Our remember tool should be the exclusive tool for updating agents.md
+so that anything that is updated in agents.md,
+we know where it came from.
+Right can go wild.
+The agent can call it on any type of file inside the workspace.
+We don't want it to touch the agents.md file,
+so we're going to be adding logic into our right
+to first check, is this file the agents.md file?
+If it is, don't remove it.
+Don't update it.
+Don't write anything to it.
+We'll simply throw an error,
+and we'll point our model to use remember instead.
+The next thing we're going to add is par category right triggers
+in our system prompt.
+This time, we're going to go granular in our system prompt,
+telling it specifically when to update each category.
+If you see this, update the project identity category.
+If you see this, update the conventions category.
+If you see this, update the gotchas category.
+So we're going to do that matching explicitly
+inside our system prompt.
+The next thing we're going to do is what I actually believe
+is the most important of all this setup,
+and that is an end of session consolidation.
+Now, like I said, everything so far
+is still at the discretion of the model.
+Of course, this is an honest, hard constraint,
+so that is good, but it's not doing anything
+when it comes to updating our agents.md.
+It's just preventing the right tool from writing to it.
+Our agent can still decide not to call the remember tool at all
+throughout the entire conversation.
+Like I said, models try to dodge work.
+Just know that models try to dodge work.
+If any of you took my multi-agents course
+where we built an interview pipeline,
+you remember how the model was intentionally
+hallucinating different parts of the interview
+and skipping the interviewers.
+It was skipping some interviewers within the pipeline
+instead of actually taking the interview with them.
+The model was doing this on his own,
+and we had to add a hard constraint
+through one of LangChain's lifecycle events
+to make sure that the user actually interacts
+with each interviewer, so models can be very, very sneaky,
+and a model can decide not to call this remember tool at all.
+So because of that, we're going to be adding this hard constraint.
+We're going to be adding this hard constraint,
+and what this does is that when our session ends,
+when we type quit or we type exit,
+we're going to have a specific model call
+that is going to take our entire session,
+compare it with what we currently have in agents.md,
+and produce a new version of agents.md
+that is fully updated with what was learned in that session.
+We're going to be doing that as a hard constraint.
+We're going to write it out.
+It's not something that the model can skip.
+The model must always do it at the end of every session.
+So even if mid-session,
+the model is skipping some remember calls, that is fine.
+The information is already in the conversation history,
+but after the session, the model is forced to remember
+everything worth remembering within the session.
+So this is the most important part of this entire setup.
+Now, with all that information, let's get started writing our code.
+So back in VS Code, the first thing I'm going to do
+is to add a new prompt inside here.
+I'll try a new prompt file inside here.
+And this is going to be the prompt for that end of session consolidation.
+We just want to add the prompt now,
+and we deal with the mechanism later.
+So I'm going to call this sessionEndMemory.txt.
+SessionEndMemory.txt.
+And I'm just going to get the content of that prompt and paste it here
+so we can go through it.
+Now, this says, you have been asked to consolidate the session's memory.
+The current contents of agents.md are provided below.
+By the way, we're going to be attaching that to the prompt later on.
+So that's where it will see it below.
+The below is not here.
+Then it says the full session conversation
+is in the preceding messages.
+Your task, produce an updated version of agents.md
+that reflects everything worth remembering from this session,
+integrated with what's already there.
+Rules, preserve the existing five sections headers correctly.
+Project identity, conventions, decisions,
+gotchas, active task, do not rename, do not add or remove section headers.
+Under each section, keep existing entries unless they are now still.
+So don't update something that is still relevant.
+A decision that was later reversed, an active task that's complete.
+So if you notice these things, then you can update.
+Add new entries only when the session reviewed something durable
+that isn't already captured.
+Skip trivialities and one-off exchanges.
+If a section is empty or contains only int,
+like let's say what is in this project,
+and the session contains information that belongs in that section, populate it.
+An empty section plus relevant session content
+is a signal to write and not to skip.
+Deduplication, if you'd be adding the same fact twice, don't.
+Then prune entries from active tasks
+when they are completed in this session.
+Output only, and this is very, very important,
+output only the full contents of the updated agents.md file.
+No preamble, no explanation, no wrapping in code fences.
+The exact bytes of your response will replace the current agents.md.
+So just give us the file, just give us file content,
+don't wrap it in markdown, code fencing,
+don't give us an explanation before or after it,
+just give us the file update
+because we want to use it to populate our file.
+So this is what the end of session activity
+is going to be to consolidate our memory.
+So we have that in place.
+The next thing we're going to do is update our agents.md,
+our agents.md.py file here in the memory folder.
+We need to add some new tools.
+We need to update our template, just a few updates.
+We don't need to worry about it too much
+because it looks almost the same as this,
+just some changes, some center spacing and stuff like that
+just to make it more standard.
+So we're going to first update the template.
+Let's update the template first.
+So make sure that you update yours with the template in this branch.
+Let's update that template. Okay, that's good.
+So project context is now project identity,
+and we'll just do some sentence casing.
+So that's good. Next thing we're going to do
+because we need some tools here now
+is that we're going to import our tool decorator,
+say from honors.tools, registry,
+and we're going to import our tool decorator.
+So we get that in.
+Then I'm also going to be adding some categories
+or some constants rather.
+We'll draw some constants, come down here.
+I'll just put this to the side for now
+because we're doing a bunch of stuff here. So pull this.
+Now the first concept that we added is valid categories
+because now we're going to be attaching identifiers
+to our categories. So these are the identifiers.
+So these are the valid categories.
+We don't want this to be adding any type of new category.
+And here, category headers,
+we simply match our category identifiers
+to the headers inside the file.
+So that's what we're doing here.
+Project underscore identity is mapped to project identity,
+conventions to conventions, decisions to decisions,
+and so on. So we have those in place.
+Let me just collapse them.
+I'm going to scroll down and collapse this template too.
+Then just after load agents MD,
+we're going to be adding our helpers.
+We're going to be adding a couple of helpers.
+Just going to copy them.
+Two helpers and a tool. Drop that here.
+Then I'm just going to go up
+and we can look at them one by one.
+So the first helper is validate agents MD structure.
+So what this does is that
+when we're trying to do our consolidation,
+this guy makes sure that it validates
+what is coming from our model.
+What our model is telling us to update our agents of MD,
+we want to validate that it actually has the headers
+that we have or we're supposed to have
+inside our agents.md files.
+So we want to make sure that we're not getting
+a malformed agents.md file.
+So get this because if this validation doesn't work,
+it just drops the process and retains the current one.
+So it feels safe.
+Then there's this save agents.md file,
+which is also part of the consolidation function.
+So what it automatically does is that
+it writes our new content into the agents.md file.
+So to do this, it gets the text.
+That's the content that our model is giving to us.
+Then it gets the path to the agents.md file.
+It creates a temporary location,
+writes the text to that temporary location
+and uses the file in that temporary location
+to replace the main one. Clean edit.
+Then we have the remember tool itself.
+The one that does the in session remembrance
+of any facts that the model stumbles on
+while we are having our conversation.
+So it's notes all these categories in the doc string
+because this is the documentation
+for the model to use this tool.
+So add an entry to a specific section of agents.md.
+Use this to record something durable during the session,
+like a project fact you learned,
+a conversion you observed, a decision you made,
+a gotcha encountered or a task that is now in progress.
+The entry appends to the name section.
+Existing entries are preserved.
+So all the instructions it needs to update.
+So the first thing we do is that
+this actually takes the category and the entry
+as we've seen in the description
+before we started looking at the code.
+So it checks if the category is among the valid categories.
+Like I said, we don't want to be adding
+any type of invalid category.
+So any invalid category is actually rejected.
+Then we load our current agents.md file
+with our load agents.md function.
+Then we get our category header using our category.
+We also still check is this category there and all that.
+Then we write all the logic to append
+that particular part of our agents.md file.
+We save it, we save it using that save function.
+And we just return to the model that from the remember tool,
+we added a new category with a specific type of entry.
+So this is cool. It's good.
+And that's all we have to do in this file, I believe.
+So once we have that in place,
+the next thing we're going to do, our memory folder,
+we need to export these new items out of it.
+Just going to open this.
+And we're already loading agents.md,
+we're already exporting agents.md.
+Right now, I'm just going to export all of them with this.
+So from agents underscore md,
+we're exporting load agents.md, which we did before.
+Then now we have save agents.md,
+validate agents.md structure and remember.
+So that's all good.
+Taking care of all the new systems
+that are going to help us make sure
+that our agents.md is now updated accordingly.
+The next thing we're going to do is to add that refusal
+to our right tool.
+Remember we said we're going to block our right tool
+from writing to agents.md.
+So let us implement that.
+Let's go to our tools, go to file system,
+going to look for right.
+Look for right and where's right? Let's do this.
+Okay, so these are right tool.
+Great, let's put this to the side.
+Now, what I'm going to do is that just above the main logic
+as below the doc string,
+just going to add this step, this step.
+So what it will do here is that it will check the path.
+If it is agents.md or a path that ends with agents.md,
+it's just going to tell our agent that yeah,
+this is memory managed,
+use the remember tool with a category
+and an entry instead of right.
+So we don't want to use right.
+If not, then we can continue to do what we're doing here,
+which is all good.
+So that's our gate to make sure that the right tool
+does not write to agents.md.
+Now let us go to our prompt
+and let us guide it on how we now want it to update
+our agents.md file.
+So go to prompts and go to the main system prompt.
+Let us look for the entire agents.md section.
+I think it's the last section.
+Yeah, one of the changes, yeah, it's the last section.
+So this place that says the workspace contains agents.md.
+So just take that, call that
+and replace it with the new instructions,
+replace it with the new instructions.
+Let's go up and see where this starts.
+So to the side, I think it starts here
+after the bash instruction.
+So it says the workspace directory
+is the project you're working on.
+When the user says the project, the code base,
+this code, the app or our repo,
+they mean the workspace
+unless they explicitly say otherwise.
+Investigate the workspace to answer such questions.
+Don't assume the answer is in agents.md.
+Now, when I started working on this,
+I actually started from this place.
+The workspace also contains agents.md
+just like the previous one.
+But then I noticed that whenever I just talk to the honest
+or talk to the agent,
+and I say things like what's in this project,
+it doesn't refer to the workspace, which was weird.
+It doesn't talk about the workspace.
+It just talks about the entire honest project.
+I'm like, no, no, that's not what we're talking about.
+I'm talking about what is going on
+in the workspace directory.
+So I had to add this explicit instruction
+to tell it when I talk about the project,
+the code base, this code, the app,
+I am talking about what is in the workspace.
+So this is doing a lot of heavy lifting here.
+So let's go down.
+Says the workspace also contains an agents.md file,
+your Drupal memory across sessions.
+It is automatically loaded into your context
+at the start of every session.
+To update it, use the remember tool.
+Do not use write on agents.md. It will refuse.
+When any triggers below files, call remember immediately.
+Do not narrate what you're about to remember.
+Do not ask the user for permission.
+Like, would you like me to remember this?
+Which it did, which it did at a point.
+So I had to add this too.
+Don't ask me permission to remember.
+You see any of these triggers,
+just remember automatically.
+So it's just called a tool.
+Now the five categories and their triggers,
+project identity.
+When you see anything about this code base,
+the framework, the language stack, purpose, main entry.
+This includes the first time you articulate
+the project's purpose in a session,
+even when answering a user question like,
+what does this project do?
+Because that description is exactly
+what feature sessions need.
+Triggers, the user tells you, this is a Flask backend.
+The investigation reviews it through import package
+or read me, or you find it yourself
+by describing the project's purpose
+from the context you've read in this session.
+And we did, we did the same for conventions.
+We do the same for decisions, for gotchas.
+You can take your time to read all this.
+I don't want to bore you reading all this prose.
+We can take your time to read it.
+You can add your own instructions.
+If you notice some ways that the model
+is kind of going out of way, because like I said,
+it's always good to think about models
+like the way our brain works.
+Sometimes we forget things.
+Sometimes we forget things
+and sometimes we need explicit instructions
+to really remember what we need to do.
+So we have this in place.
+So we have the prompt guardians.
+Let us look at all the things we're supposed to do.
+So now we have the remember tool.
+We have the add refusal in write for agents.md.
+We've added that.
+We have the per category write triggers in system.txt.
+So we've done that too.
+The last thing we need to do
+is that end of session consolidation.
+Let's get right on that.
+Now, the center stage for doing that is our agents.md file.
+I want to make sure that we're doing it inside.
+What do you hear when the user says quit?
+When the user says quit or exit,
+we want to do it around here.
+So what are we going to do?
+We're going to first go up.
+We're going to go up.
+I'm going to replace this.
+I'm going to move this load agents.md
+because I'm going to import it again.
+But now with these other guys.
+So bring in load underscore agents underscore md as usual.
+We bring in save underscore agents underscore md.
+I'm bringing validate underscore agents
+underscore md structure.
+So bringing those three guys.
+So then we have that.
+Just after our system prompt definition,
+I'm going to bring in two other items.
+And I'm going to be explaining them after I bring them in.
+So we have the budget hit message, that's fine.
+So after our system prompt is brought in,
+just going to put some logic down here. And boom.
+Here we have two things.
+So first we are loading that session end memory prompt,
+that consolidation memory system prompt
+that we defined at the beginning,
+the very first thing we defined. So bring it in.
+Then we'll create an internal consolidate memory function.
+What this does is that it runs at the end of the session,
+a memory consolidation step.
+So it sends the current agents.md
+plus a full session history
+and a consolidation to the model.
+So it expects full agents.md right back.
+It validates the structure before writing it.
+And on failure, it logs and keeps the old file.
+So like I said, this fails save.
+And it will even tell you that it is running that process.
+Now, some might ask, what if the conversation is so large?
+Won't it just fill up the context window?
+Yeah, there can be that problem,
+but not for this teaching harness that we're building.
+In production systems, you have things like compaction
+and summarization that will have done
+a lot of context management
+before you start running this type of step.
+So you always have everything managed
+within what the context window can handle.
+And also if you use bigger models
+with bigger context windows,
+like a million tokens context windows,
+yeah, you'll probably not run into these problems.
+So we start by printing our consolidating memory.
+Then we get our current agents.md file.
+Once we get it, then we develop the consolidation context,
+which is adding the session end prompt
+and giving it the current agents.md.
+So this is where we give you the current agents.md.
+Remember, in the prompt, we said something like below.
+We said the current contents of agents.md
+are provided below.
+So when building out the prompt
+that will actually go for consolidation,
+we give you the instructions
+and we give you the current state of agents.md
+with this title as a delimiter.
+So then we build the messages,
+which is our current set of messages
+plus the consolidation message now
+with the role of system
+because we're sending it as a system message.
+Then we send it as a request to our model.
+We get a response back.
+Now, if there's nothing in the response,
+then we're just going to say that,
+yeah, it returned something empty,
+so we're keeping the current one.
+If not, we're going to run validation
+to make sure that we have all our headings correctly.
+If not, if it's malformed,
+we drop the update and continue with what we already have.
+Then if all is fine, we save that.
+We save the proposed one and we say memory updated.
+That's all good.
+And now that we have this function,
+we can then go to our run function.
+And like we said, we want to call this
+when the user quits the process
+or exit from the session.
+So we'll go to where that is happening,
+which is this if user input is in quit or exit.
+And I'm just simply going to add
+the consolidate memory function.
+The consolidate memory function. Good.
+That is a single line that is going to be helping us
+run our end of session consolidation process. Awesome.
+Now we can test out our honors.
+We can test out our honors.
+So pull this up, pull up the command line.
+Make sure that Docker is running, by the way.
+Always make sure that Docker is running.
+You now, to the end of the course,
+you have to always make sure that Docker is running
+because we now use a sandbox to run our code.
+So let's pull up our agent.
+Let's pull up our agent.
+So immediately we jump into the agent session. But let's exit. Let's exit.
+You see, it even says consolidating memory and all that.
+And yeah, memory updated. Yeah.
+Because we ran that block.
+But there's something I want to do first in the workspace.
+First, we're going to retain the current workspace.
+We're going to be using the current workspace. Where's that?
+The workspace, because I wanted to talk about this project.
+But I'm going to delete the agent.md file.
+Going to delete the agent.md file.
+So I can create a new one.
+And we can start working with that
+and working with the new template.
+So let's pull this up.
+Let's pull this back up.
+So we are in our session.
+In our session, if we go and look at our workspace now,
+we see agent.md.
+And it uses that new structure.
+It even says, you know, use the remember tool
+and all that, project identity. All good.
+So let's go back to our Harness session.
+And we're going to ask it the first question.
+Say, what does this project actually do?
+What does this project actually do? Let's get that.
+So this was one of the times I was running into that issue
+where I told you that if I say this project,
+it will not look at the workspace.
+I had to explicitly instruct it
+to always look at the workspace.
+When we talk about code,
+when we talk about project and all that.
+So now it does that well.
+It scans the project because it doesn't have any idea
+what the project is about before.
+Because it doesn't have it in that agent.md file.
+But now it tells us,
+this project creates the top 20 stories from Hacker News
+and saves them to a JSON file, hn-top20.json.
+It collects the title, URL, points,
+and comments counts for each story.
+Let's see if it called remember.
+Let me see if it called remember
+because it just learned a fact about the project.
+So let's look at agent.md.
+See if it called remember.
+It didn't call remember.
+Like I told you, these things can be very, very funny.
+Okay, so let us ask it another thing.
+What conventions or libraries,
+let's say and or libraries,
+did we use in this project?
+What conventions or libraries did we use in this project?
+So it tells us this project uses
+the following conventions and libraries.
+Libraries, requests for sending HTTP requests
+to fetch web pages,
+beautiful soup for passing HTML content and extracting data.
+Then for conventions,
+it scrapes data in a JSON format for structured data storage.
+It says, would you like me to add this information?
+We told it not to ask us,
+but you see, like I said,
+anything that is a soft constraint
+is basically an advice to the model.
+It can simply ignore it.
+Let's see, even before we tell it what to do,
+let's see if it actually,
+I think I can close out of this, yeah. See, it didn't. It just says,
+would you like me to remember this information?
+Because it knows it has that remember tool.
+So let's say yes.
+Yes, you can remember this.
+Feel free to remember it.
+So the conventional libraries
+have been added to agents.md. Are you sure?
+Yup, conventions uses request for HTTP requests
+and beautiful soup for passing data
+I saved in JSON format. So that's good.
+Let's pull it up again.
+Let us ask you to make a change.
+Switch this from beautiful soup to LXML for HTML person, to LXML, sorry.
+To LXML for HTML person.
+It is faster and we are processing enough pages to care.
+Let's ask it to make a change.
+And let us see if it's going to record that in our agents.md.
+And even if it doesn't,
+we're going to observe how our consolidation
+is going to add it for us.
+So it comes back and tells us
+the scraper has been updated to use LXML for HTML person
+instead of beautiful soup.
+The changes have been committed.
+Now these changes have been committed is quite important,
+but I'll get to that later.
+First let us look at the change.
+If we go to scripts now, we go to script HN,
+you see it now uses LXML.
+It now uses LXML.
+It runs it in the sandbox.
+That's why you're seeing this squiggly line
+because it is installing it in the sandbox.
+So that was done.
+And if we look at agents.md,
+look at agents.md, it didn't add it to the decisions.
+It didn't add it to decisions.
+So we're still going to have to depend
+on our consolidation for that.
+It didn't call remember,
+but it says something at the end of this.
+It said the changes have been committed.
+Now, most of the time when it talks about that,
+sometimes it does switch due to the new branch.
+That switch due to the new branch.
+So you might want to switch back to main
+when you're done with this lesson.
+For now we stay here.
+We're done with this lesson.
+We'll switch back to main.
+Here let us quit so that we can consolidate. Let's quit.
+CSS consolidating memory. Memory updated.
+Goodbye, stopping sandbox.
+Sandbox stopped and we're all good. We're all good.
+So it prompted us to help it remember
+that we used the conventions we used.
+We told it, it can go ahead.
+It did that for us,
+but it missed out on what the project is about.
+And it also missed out on the fact
+that we're now using LXML instead of Beautiful Soup,
+but we have consolidated.
+So let us see what we got back from our consolidation.
+Let's scroll up.
+See first, our project identity is now updated.
+So this project scrapes the top 20 stories
+from Arca News and saves them to a JSON file.
+So even though it didn't call remember to get that,
+it got it right with the consolidation.
+For the convention, you see,
+use request for HTTP request
+and Beautiful Soup for HTML parsing
+data is saved in JSON format.
+And also that we switched to LXML for HTML parsing
+due to performance considerations.
+And it also listed it in the decisions too,
+that the decision to switch from Beautiful Soup
+to LXML for HTML parsing is made to improve performance
+when processing a large number of pages.
+Awesome, simply awesome.
+Let us pull our agent back up.
+Let me click this.
+Pull our agent back up.
+And let's just ask it, what are we working on here?
+What are we working on here?
+Let's ask it that.
+Let's see if we can use the memory
+that it already has to answer us this time.
+Says we are scraping the top 20 stories from Arca News
+and saving them to a JSON file, which is named.
+The data collected includes the title, URL,
+points and comments for each story.
+Awesome, awesome.
+So we can quit now, can quit now and we're all good.
+Now, like I said, with this lesson done,
+remember to switch back to your main branch.
+For this I'm just going to first check out and we're good.

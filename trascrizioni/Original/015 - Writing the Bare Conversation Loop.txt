@@ -1,0 +1,265 @@
+Now, as I've mentioned several times, an agent is basically a while loop around a stateless model.
+A while loop wrapped around a stateless model.
+The illusion of memory is created by replaying the entire conversation history on every model call.
+Now, the loop we'll build in this video is going to maintain a list of messages, which is the conversation history.
+It's going to read a line from the user.
+It's going to append that line to the history.
+It's then going to call the model. It's going to call the model with the full history, receive the model's response,
+and then attach the model's response back to the history, then print the reply.
+And the loop is going to go back to the beginning, which is asking for the user input.
+These are the steps it's going to take.
+So we're going to be implementing that conversation history replay in this video.
+We're going to be having a session with the AI model, not like smoke.py that is stateless.
+We're going to be having a stateful session with the LLM that we're using, which is the OpenAI model.
+In this video, we're not going to be doing system prompts, no tools, no error handling or streaming yet.
+We're still not going to be doing all that, but we're going to be having a stateful conversation.
+Now, the first thing we're going to do is to get rid of this smoke.py file.
+We're not going to be needing it.
+If you need it, you can always go to the branch, the O2-01 project scaffold branch.
+If you go there, you will see it there.
+Here, we don't need it anymore, so we'll just delete it.
+We're going to go and start constructing our loop inside our agent.py file.
+Let's put this to the side.
+First thing we're going to do is to import the OS model. So import OS.
+We're also going to get .env from our load.env package.
+Finally, we're going to get our OpenAI SDK. So that's good.
+We have those in place.
+Then let us get cracking.
+First thing we're going to do is to call load.env so we can get our API variables in place.
+We're also going to be creating a model constant, and it's going to hold the model that we want to
+use for this demonstration.
+Now, we're going to be using GPT 4.0 Mini.
+We're going to be using GPT 4.0 Mini for a couple of reasons.
+First, it is small, so it's fast. It's lightweight, and it's fast.
+It's also powerful to a good extent for a lot of things that we're going to be doing.
+And also, the mini version is cheaper.
+The mini version is cheaper for us to consume.
+Now, in a later video, I'm going to be showing how you can use a more powerful model
+and even use it for a fraction of the price, but we'll get to that later.
+Next, let us create our client, which is an instance of our OpenAI SDK.
+We have our client in place.
+And to run our loop, we're going to define a function called run.
+Yeah, we're going to define a function called run.
+I'm just going to add a little comment under that.
+It says, run the agent's conversation loop until the user quits. That's good.
+Now, inside this run function, I'm going to bring in this comment
+before I write the conversation history.
+So the conversation history, this is the entire memory of the agent.
+Every turn, we append to it and send the whole thing back.
+So we're going to be constructing our conversation history,
+which is basically a list of messages.
+It's just a list of message objects.
+We're going to initialize it as a messages variable,
+and it's going to be called to an empty list.
+So every session we start starts empty because it's a new session.
+So we have that in place, messages, and then we can get to our loop.
+We can build our loop.
+To kickstart our loop, I'm going to print out a message for the user to see.
+It says, agent ready, type quit or exit to leave.
+We're going to be handling those commands later.
+So we'll get cracking with our loop.
+We'll say while true to create a loop that doesn't end
+until you use a system call or an interrupt to exit out of it.
+So we have our loop going, and the first thing we're going to do,
+our very first step is to get our user input.
+So I'll say get user input.
+How do we get our user input?
+Let's create user input.
+Let me scroll up a little bit to bring this to view.
+So user input equals, call the input function,
+and we specify our user as you, the prompt symbol there,
+and we just strip anything that comes back of any white space.
+So we get our user input. That is good.
+The next thing we want to do, we want to make sure that if the user types,
+let's say leave or exit, they can just exit the loop.
+So we have our second step, and here we'll say if user input.
+Now, as you can see, I'm typing out the base loop.
+This is just for you to have visibility, but like I said,
+later on we're going to be saving ourselves a lot of time
+and just bringing stuff in.
+So here we'll say if you have quit or exit in whatever the user types,
+then we just want to break out of this loop.
+So first we'll print goodbye, say goodbye,
+and then we'll break out of the loop.
+Break out of the loop.
+We also want to check if the user input is empty,
+and if it is empty,
+what we want to do is to just continue to prompt.
+So we'll just continue.
+So if the user types in an empty string,
+we'll just keep prompting them for an input.
+So we'll just continue the loop.
+So this is all good.
+Now if we skip these checks and the user actually types in something,
+we want to append that to the message history.
+We want to append that to the message history
+because the messages have to go in the right chronological order.
+So the user is sending a message now,
+so we need to append that message to the message history.
+For that, we'll say messages.append.
+We're going to be sending in a user message,
+so I'm just going to send in that object
+and say role user,
+and the content parameter will be set to the user input.
+So the user passes an input,
+and we add it to our conversation history.
+The next thing now we are going to do
+is to fire this user input to our model.
+We're going to call our model with this user input.
+So I'm just going to grab that call and put it here,
+that call and put it here.
+So for the variable response,
+we're calling the chat completions endpoint,
+telling it to create a response.
+We set the model to the model that we defined up there.
+Then our messages is just the full message history,
+so we'll just pass in the message history,
+which is the messages list.
+We'll pass that in,
+and finally, for step five,
+we'll just simply extract the response.
+Just extract the response.
+So here we are extracting the response as assistant message.
+We're saying response.choices.
+For the API, the choice that comes is only one.
+You only have one choice,
+so it's always this zeroed entry.
+Then message, we get a message,
+and we get the textual content of the message,
+which is the message that we're going to print back.
+So once we have that, before we print it back,
+we need to append it to the conversation history.
+Always remember that.
+You need to save the user input that comes.
+Then after that, you need to save the response.
+So if you skip one of those steps,
+your message history is going to be incomplete.
+So we're going to just append that.
+Say messages.append.
+The role is assistant now
+because we're getting this message from the AI,
+not from a human.
+So the role is assistant,
+and the content is assistant message,
+which is what we extracted here. So that's good.
+Finally, we can print our response back to the user.
+Print our response back to the user.
+So print this time.
+We go with a new line first
+so that we don't have the user message
+and the agent's response on the same line.
+Then we do an agent prompt,
+pass an assistant message,
+and we do a new line again
+so that the next user message can follow the next line.
+So we show our message to the user. It's all good.
+And we should be done with this.
+These are our while loop.
+Our while loop ends here. Good.
+And now we can get out of this function.
+We can get out of this def run function. Yeah.
+We collapse that.
+And out here, I'm just simply going to make sure
+that we can run this file as a standalone model.
+So if name, main,
+then just call the run function.
+So if we run this file directly,
+call the run function,
+which is going to run our while loop.
+So run our while loop.
+So let's just go through our while loop again.
+The first thing we do is create our message list,
+which is our conversation history,
+call it messages.
+Then just for some user experience,
+we tell the user agent ready,
+type quit or exit to leave.
+Then we start our while loop.
+We get our user input.
+Then we check our user input for exit statements
+or empty values.
+If we don't have any of those,
+we then append that message to our messages list,
+which is our message history,
+our conversation history.
+When we're done with that,
+we run our message through our OpenAI API.
+And we get a response.
+From that response,
+we extract the textual content of the response.
+We make sure that we append it back to our conversation history
+so that that stays updated.
+And we print our final response to our user.
+So that's how our loop runs.
+And then we just make sure that this file will run as a module.
+And when we run it as a module,
+it just calls the run command or the run function rather. So that's good.
+We have a simple honest loop in place.
+Now let us test it. Let's test it.
+So I'm going to have a simple conversation with this.
+Let us pull up the command line and run this.
+I'll say Python.
+I want to run as a module.
+I'll say honest.agent. Honest.agent. We'll run that.
+No errors at first, so we're good.
+That means our keys are loading fine
+and our client is set up correctly.
+This is agent ready, type quit or exit to leave.
+Okay, just leave now. Just say quit. Boom.
+And it says goodbye.
+It says goodbye, which is cool,
+but we actually want to see some action.
+So let's run that again.
+So first I'll say hello.
+My name is Fikayo.
+Hello, my name is Fikayo.
+It tells me, hello, Fikayo, how can I assist you today?
+Which is wonderful.
+Let's see if it remembers me.
+So what's my name? What's my name?
+It says your name is Fikayo.
+How can I help you today, Fikayo?
+See, it remembers my name. Yeah.
+Hold that thought.
+So let's go ahead.
+Let's see what we can.
+Let's ask it something cool.
+Let's say which soup in the series The Boys wears a green suit?
+Now if you have watched The Boys, you can guess that,
+but let us see what the AI tells us. Cool.
+It says in the series The Boys,
+the character who wears a green suit is The Deep. Yeah.
+The Deep is the one that wears a green suit.
+It's the one that is aquatic.
+So he's a member of The Seven and has aquatic abilities.
+If you have more questions about The Boys or anything,
+feel free to ask me. So that's cool.
+That's pretty cool.
+Now it remembered my name.
+Yeah, it remembered my name.
+But is it really remembering? It didn't.
+It's not remembering my name, actually.
+In the real sense of things, it's not remembering my name.
+Why it seems like it's remembering my name is because we are replaying the history.
+I've told it my name in one of the user messages.
+So when it gets prompted again, it sees that message.
+It sees it inside the messages that were sent,
+the list of messages that were sent, and says,
+oh, yeah, I know.
+Yeah, your name is Fikayo.
+You said your name is Fikayo.
+It just sees it as a single conversation.
+But to us, it is reflecting here as memory.
+So in this video, we have been able to build a Bear Loop
+that is able to remember us.
+Remember, in quotes.
+It's able to remember us because we're basically passing it the entire conversation history.
+So it is using that as context.
+And with that, it is able to capture previous conversations that we had with it
+and is able to simulate the concept of remembrance.
+And this is where our short-term memory build is starting.
+And as we continue building out this harness,
+we're going to see how we will be constructing the model inputs,
+not just as replaying the message history, but actually building out a context.
+But in this chapter, like I said, we're still going to stay within this Bear Loop.
+And our next task is to add a system instruction.

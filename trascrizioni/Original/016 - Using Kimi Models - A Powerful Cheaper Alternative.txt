@@ -1,0 +1,90 @@
+In the previous video I mentioned that we're going to be doing system instructions next now before we do that
+I promise that I'm going to show you an alternative to open AI in case you want to go with the state-of-the-art models
+You want to go with the capabilities of something like a cloud opus 4.7 or a GPT 5.5
+A lot of what we're doing will stay on GPT 4.0 mini because it's the cheapest
+It's the cheapest so we're still going to be running on GPT 4.0 mini
+But sometimes we will need the capabilities of something like a cloud opus 4.6 or 4.7 or a GPT 5.5
+Now that can come at quite a cost
+If you look at this, cloud opus 4.7 and 4.8 comes in at $8 for input tokens
+or for a million input tokens rather and at $40 for a million output tokens
+However, if we go with Kimi which is primarily open source but they also run an API just like OpenAI
+and we're going to be using their API in this lesson
+If you go with Kimi, a million input tokens is $0.95 compared to cloud's $8, OpenAI GPT 5.5's $5 or GPT 5.4's $2.5
+comes in at $0.95 and the output tokens for a million output tokens comes in at $4 compared to GPT
+5.4's $15, 5.5's $30 and cloud opus 4.7 and 4.8's $40
+Meanwhile, Kimi K2.6 and 2.7 by the way 2.7 is currently out also
+matches in performance with these other models on the benchmarks matches with these other models
+fairly on the benchmarks you should care about especially for coding so you're basically getting
+the same capabilities for like one over six of the price or one fifth of the price yeah
+GPT and cloud are about six times more expensive on input and output compared to the Kimi models
+meanwhile the Kimi models actually match fairly with them on every single benchmark that is
+important out there so while GPT 4.0 mini will remain our cost default because it is still the
+cheapest even compared to Kimi the Kimi option is for when we want to use capabilities that
+are at the level of cloud opus 4.7 or 4.8 or GPT 5.5 with that yeah just go with Kimi K2.6 or Kimi
+K2.7 and like I said earlier Kimi is open source so if you have enough hardware strength to host it
+with tools like olama yeah go ahead run it on your system and you get to use it for free
+you get to use it for free you get to use this powerful model for free but in this video I'm
+going to be showing you how we can get a Kimi API key and we're going to be setting up the
+model configuration that would help us to be able to switch between Kimi models and also
+our OpenAI default to get the Kimi model first you have to go to platform.kimi.ai
+that's where you find the developer dashboard opening an account is very very easy
+you can just use your google email and then you can jump into the developer console
+I have some field change here now you will need to recharge your account if you want to use the API
+you need to recharge your account to make sure that you use the API you can then go to your API
+key section and you can create a new key you can create a new key straightforward just as you would
+do with your OpenAI API setup is is very very similar and once you've gotten your key you can
+jump back to vs code by the way I've created this notes folder just for me to dump some notes that
+I feel that you should also be looking at when I'm talking about it so I can follow along better
+so just put this here just note this is here in case you just suddenly see it in your project
+well let's continue the first thing we're going to do we're going to go into our
+environment example file and I'm going to be getting a Kimi section going to be bringing in
+a Kimi section so we have Kimi here from moonshot AI and the main thing we're going to be switching
+on is this Kimi API key the Kimi API key so if you want to continue using OpenAI just have your
+OpenAI key here and don't fill this in don't fill this in but if you fill this in it will automatically
+switch to Kimi to automatically switch to Kimi don't worry we're going to I'm going to show you
+how we're going to implement that very very soon so it's not something that is happening magically
+but this is what we're going to be switching on so go ahead go into your environment your
+actual environment file and enter your Kimi key I'm going to be doing that off screen and coming
+back right about now so I'm back and I've added my key to my actual env file and this base url is
+going to help us specify the Kimi API that we want to use which we are also going to be referencing
+in our code so we have that set up let us continue we're done with the environment variable so let's
+continue the next thing we're going to do is go into agent.py and I'm just going to be taking
+this section this section that defines our model and our client and I'm going to switch it with
+the logic that either uses Kimi or OpenAI just going to highlight this and bring that in
+it's good so instead of those two definitions we now decide which backend to use based on which
+key set in the environment file so if we get Kimi if we get Kimi we're going to use Kimi k 2.6
+we're going to set up our client by the way Kimi also uses the OpenAI SDK so it just makes it
+plug and play the main things you need to set are your API key and your base url this is what will
+point it to Kimi instead of OpenAI by default so you set that base url and the Kimi API key
+also Kimi 2.6 and 2.7 they need you to set thinking on or they set thinking on by default rather
+so you need to disable that so that we don't consume too much tokens also when you turn
+thinking on you also have to kind of handle the thinking response that you get back from
+reasoning content from your reasoning content parameter in your response we don't want to be
+doing that so we just disable thinking going forward if we have any lesson that will require
+us to turn on thinking then we can always do that if we're using Kimi so we pass that into
+extra body so that we can pass this into our client or pass it to our request rather by the
+way if we don't have any of these variables if we don't have the Kimi API key in particular
+we basically just use our OpenAI default so our model set to GPT 4.0 meaning our client is set
+up without any extra configuration because it inherits all the OpenAI defaults and we don't
+have any extra body because we're not trying to turn any thinking on and off so we just use the
+defaults if we're using OpenAI we don't have a Kimi key when we have a Kimi key we set it up
+for Kimi and we also disable the thinking mode so we have that in place now one thing we also
+need to do when we're making our request like I said we need to add that extra body parameter
+this is something that OpenAI added to the SDK for providers that are using the SDK but also
+needs to pass in some custom stuff so we're going to get extra body
+and pass it here
+that's good if we are using OpenAI this will simply be ignored so we're safe now this is all
+we need to do to use Kimi and we can just run this once again and just run our agent once again
+so we'll say python-m harness.agent as you can see it works let's test it out let's say hello
+my name is Fikayo
+that was hello Fikayo it's nice to meet you what can I how can I help you today let's see
+if it remembers our name say what's my name just to make sure that everything is working
+as expected so good now you won't know if I was using OpenAI or Kimi this is basically just the
+same which is good because we know that we did our swap correctly but now we know we confirm that
+let us let us ask the model what model are you and from which provider
+yep that's the AI test I see it says I am Kimi an assistant created by Moonshot AI
+yeah I'm Kimi an assistant created by Moonshot AI so you see we are now using
+the Kimi model we're not using the Kimi model instead of our OpenAI
+model and that's just fantastic so if you want capabilities at the level of opus 4.6
+4.7 or you want capabilities at the level of gpt 5.5 but you don't want to pay
+Claude Opus crazy amount of money Kimi is a wonderful choice

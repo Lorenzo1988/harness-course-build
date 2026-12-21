@@ -1,0 +1,194 @@
+So, the next component we're going to be looking at is the memory.
+The next harnessed component that we're going to be looking at is the memory.
+Now, natively, LLMs don't have any concept of memory.
+Yeah, they don't have any concept of memory.
+If you send in an input and that input produces an output, that is all for that single model call.
+This model is not going to remember the input, neither is it going to remember the output it produced.
+This is all you get, and that's how it is for every single large-language model.
+There's no large-language model today that has memory built in.
+The LLM itself has no single memory.
+So, if you want the LLM to remember its input and its output, you have to build a memory
+system around it.
+I know you must have used ChargeGBT or Gemini, and you'd be like, yeah, it does remember what I say.
+We have conversations.
+We have full conversations.
+Cloud Code remembers my code.
+It understands my context.
+All that is powered by wrapping a memory system around your LLM.
+Every single interaction that you've had with a chatbot, an LLM-powered chatbot, that remembers
+what you have discussed, what you are discussing, and you can even come back after a couple
+of days and it still remembers, is as a result of a memory system that has been built around the LLM.
+And that memory system is not a model responsibility.
+It's the hardest responsibility.
+It is the harness that is introducing that memory system.
+And this memory consists of two types.
+We have two types of this memory, and that's in the form of a short-term and a long-term memory.
+These are the two flavors of memory that are built around LLMs today, short-term memory
+and long-term memory.
+You must have heard of different types of memory systems like episodic memory, periodic
+memory, and the likes.
+Everything can still be boiled down to these two main memory types.
+Short-term and long-term.
+Now, what does short-term memory look like?
+Short-term memory is memory within, let's call it a chat session, if we're going to
+be going with chatbots.
+So, you open up a tab, a new chat tab in your favorite chatbot, let's say, ChatGPT or Gemini.
+You open up a new tab and start having conversations with the LLM.
+Your entire conversation within that particular session, everything it holds in memory so
+that it can continue to give you coherent answers and follow along with the conversation
+is what is termed as short-term memory.
+Short-term memory.
+Memory within a task, like if you're going with Cloud Code, you're working in a particular
+project, you have a particular session in the project, you're not starting a new session.
+Memory within a specific session is what is called short-term memory.
+These are your conversation history, scratchpads that your model uses to jot somewhere, tool
+results when the model calls tools and it returns results, files that you mentioned
+within the conversation, everything is within your short-term memory.
+All that is within your short-term memory.
+Now, let us look at long-term.
+Long-term memory, on the other hand, is memory that can be shared across different sessions.
+So, you start this chat session today, you close it, you have a couple of important items
+saved to the long-term memory, probably a new user signed up and started a new session,
+so it saves the information about the new user into the long-term memory.
+Then when this user comes back tomorrow and starts a new session, it doesn't start to
+ask the user about their name, their email, and all those profile stuff again.
+It has saved it, it has recognized from this first conversation when the user signed up
+that this information is important, so it is saved into the long-term memory store.
+By the way, this arrow should have been double-edged because we can save stuff and we can retrieve
+So, it is saved into this long-term memory store and when this conversation kicks off,
+let's say, the next day or even just an hour after, the LLM can understand or rather the
+harness can remember the user by passing the user's information from the long-term memory
+store into that session and the same occurs for any other session that is opened after
+that as long as that particular information is relevant to that session.
+So, this is where you store things to remember about the user.
+You can store the user profile, you can store the codebase like Cloud Code, you can store
+information about the codebase there.
+Every single information that needs to persist beyond a single session is stored in the long-term
+memory store and retrieved as needed.
+So, that's how long-term memory works.
+Short-term is within a session, long-term is across different sessions.
+Now let us discuss what a good design of this system looks like.
+There's still, just like every other part, there's a whole section, chapter dedicated to memory.
+So, we won't be going into serious details here.
+We're just going to be mentioning a few things so that you can always understand and look
+forward to them in the section where we focus on this and in other sections where we reference
+memory and we use memory.
+So, what does a good design look like?
+The first thing is that the two flavors of memory have to be designed differently.
+Yeah, they have to be designed differently.
+You can design short-term memory the same way you would design a long-term memory.
+Most of the time, short-term memory is full fidelity, meaning that you keep all the actual
+messages, you keep all the true results, you don't leave anything out.
+Unlike long-term memory whereby you just look at the entire conversation and you see the
+useful things that you can extract that are going to be needed for a different session.
+Long-term is usually compressed.
+You have things like facts, embeddings, and the budget for long-term memory is quite small.
+Yeah, the budget is quite small.
+There's a lot of things filling up the context window and long-term memory is kind of like,
+I won't call it low priority, but there isn't so much space reserved for long-term memory
+because most of the context window is already spoken for.
+You have the system prompt, you have the active conversation, you have current true results
+and you know the model within a session, we'll most likely call it a bunch of tools.
+You have also files that have been referenced, rag, stuff that has been pulled from the vector database.
+So, whatever space is left for things to remember from the long-term store is small.
+It's quite small.
+So, long-term memory is designed around fitting useful information into that small size of
+the context window.
+So, you have to be saving things that you know are going to be very, very important
+for another session.
+For example, like I said, user profiles, user profiles are quite important.
+Then some preferences, some user preferences, probably they like to be replied in French
+for some reason, that might be an important preference for the user.
+Probably they don't like answers beyond three paragraphs, they've mentioned it explicitly
+so you want to save that and wait for them to correct it before you, you know, stop giving
+them their answers that way.
+You want to save things like their location if they allow you.
+You want to save their address, core information.
+You don't want to be saving any tool results because you feel it's important.
+You don't want to be saving any type of documents that can be retrieved through rag or can be
+referenced by the user.
+You don't want to save all that.
+You can index the entire code base for something like Cloud Code.
+You can index the entire code base so that you always have that in memory.
+You always have pointers to different parts of the code base in memory.
+But like I said, the budget for long-term memory is quite small.
+So you want to ensure that you are storing what is necessary and also passing only what
+is necessary into the context window whenever the task at hand requires it.
+Remember, these are all single terms according to the LLM, the LLM does not have any concept of memory.
+So anytime you are filling up that long-term memory part of your context window, make sure
+that you are passing what is important for the current request, not for the entire session,
+what is important for the current request.
+Another very important design decision is that write triggers are an explicit, honest decision. Yeah.
+You don't want to delegate to your model when to save something in long-term memory.
+And this is for long-term memory.
+This is not for short-term memory.
+This is for long-term memory.
+Short-term memory is hot.
+It's full fidelity.
+You most likely are going to be saving everything.
+But for long-term memory, you want to be in control of what you are writing into your
+long-term memory store.
+For example, you can have trigger points.
+You can say, okay, at the end of every conversation, you should save anything that is related to this.
+You can tell it to save a particular information or to save to the long-term memory store when
+a tool is called or when a specific event happens.
+The most important thing is that you have to be in control of when you are writing to
+the store because if you just leave that to the model, it can just dump in a lot of crap
+based on what it thinks it is reasonable.
+So whichever your trigger rule is, whether when an event occurs, when a tool is called
+or at the end of every session, this should live in the harness.
+It should be a clear mechanism that the harness is handling and not the model itself.
+Now, this is not a rule that is not going to be broken at all.
+Sometimes we might inform the model on the type of things we want it to store, tell it
+when to store it and all that, but that we will see cases where we need to make that
+decision going forward as we build the harness in this course.
+But it is important that you control the trigger points and exactly what you want the
+model to save, exactly what you want to be saved into your long-term memory store.
+If you leave the model to decide what to remember, get a memory system that saves different things
+on different runs and is impossible to debug.
+It's going to be very, very difficult for you to debug what the model's thought process
+is when it was saving a bunch of stuff that you probably don't need.
+Like I said, the model should contribute the content while your harness gets the right operations.
+Also, retrieval from memory is bounded.
+What does that mean?
+It means that we don't dump our entire memory from our long-term memory store into the context.
+We only pull what is relevant.
+As you can see, a lot of these three items are for long-term memory, so I'm still talking
+about long-term memory here.
+So you don't just say, oh yeah, I saved this bunch of stuff, they all seem to be important,
+let me dump it into my context window. No!
+You only pull what is relevant.
+Use retrieval strategies to pull what is relevant from your long-term memory store into your
+current context window, your current LLM call.
+Only what is important to the prompt that is currently going into your LLM call.
+So always keep it bounded.
+Don't just dump everything from your store into the context window.
+You're going to end up confusing your model and that is not going to be seen as a model problem.
+You can blame the model for that.
+Your harness design is the main reason why you are having crappy answers because you
+are dumping your entire long-term memory into your context window.
+So now that we know how memory works in the harness and we've also looked at what the
+different flavors are and what a good design looks like, let us look at our harness in
+the wild and our case study is going to be Cursor.
+Cursor also implements short-term and long-term memory and as you may have guessed, Cursor's
+short-term memory is simply the chat history within the conversation, the chat history
+within the conversation that you're having in the chatbot window of your Cursor session.
+That is where all the short-term memory lives.
+However, Cursor's long-term memory shows up in things like the add feature and Cursor rules.
+In your Cursor rules, when you tell Cursor things like this code base uses snake case,
+it will remember it across all your sessions, all your sessions.
+If you tell it that you want to use TypeScript, it will also make sure that it is not using
+vanilla JavaScript to write your JavaScript code and it can also use the add feature to
+reference files within your code base.
+So we can see that these two systems also in Cursor are operating in a different manner.
+In your chat history, the conversation is live, the old history is being kept full replay
+to make sure that the model is remembering everything that you're discussing but then
+you have things like your Cursor rules that you've defined once and Cursor understands
+that these are the important preferences in your project so it makes sure that it's passing
+this into every call of the model, passing it into the context window, fitting it into
+that long-term memory space and also when you use the add feature to mention any important
+item within your project, it also bundles that along with that current model call.
+Two different systems operating differently even though they are both memory.
+But like I said, there's a whole section dedicated to memory.
+So when we get there, we're going to introduce both short-term and long-term memory into
+our honest build.

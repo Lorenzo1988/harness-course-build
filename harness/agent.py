@@ -5,7 +5,25 @@ from harness.memory import load_agents_md
 from harness.model_selector import select_model
 from harness.tools import registry
 
-MAX_TOOL_ROUNDS = 5
+# Maximum number of tool-call rounds per user turn. When hit, the harness
+# forces the model to summarize what it did and hand control back to the
+# user, instead of letting the loop run indefinitely.
+STEP_BUDGET = 25
+
+# The synthetic system message injected when the step budget is exceeded.
+# It tells the model why it's being asked to stop and what shape its
+# response should take.
+BUDGET_HIT_MESSAGE = """\
+You've reached the step budget for this turn (25 tool calls). Do not make
+any more tool calls. Instead, respond directly to the user with:
+
+1. What you accomplished in this turn.
+2. What remains to be done.
+3. What the user should ask next to continue the work.
+
+Your response will be the final message for this turn. The user will
+reply to it and you can continue from there.
+"""
 
 SYSTEM_PROMPT = """
 You are a coding assistant running in a terminal, helping a developer with software engineering tasks.
@@ -71,31 +89,35 @@ def run():
             continue
 
         # 3. Append the user's message to the history
-        messages.append({
-            "role": "user",
-            "content": user_input
-        })
+        messages.append({"role": "user", "content": user_input})
 
-        # 4. Call the model with the full conversation so far and the available tools
         request_started_at = time.perf_counter()
-        for step in range(MAX_TOOL_ROUNDS + 1):
+        # Full ReAct dispatch loop — replaces the single-round dispatch
+        step_count = 0
+        while True:
             response = client.chat.completions.create(
                 model=model,
                 messages=messages,
                 tools=registry.get_schemas(),
             )
             message = response.choices[0].message
+
             if not message.tool_calls:
-                assistant_text = (message.content or "").strip() or "Il modello ha restituito una risposta vuota."
                 break
-            if step == MAX_TOOL_ROUNDS:
-                assistant_text = f"Raggiunto il limite di {MAX_TOOL_ROUNDS} cicli di strumenti senza una risposta finale."
+
+            if step_count >= STEP_BUDGET:
+                messages.append({"role": "system", "content": BUDGET_HIT_MESSAGE})
+                response = client.chat.completions.create(
+                    model=model,
+                    messages=messages,
+                    tools=registry.get_schemas(),
+                    tool_choice="none",
+                )
+                message = response.choices[0].message
                 break
 
             messages.append(message)
 
-            # Step 2: run each requested tool and append its result to history,
-            # using the matching tool_call_id so the model can pair them up.
             for call in message.tool_calls:
                 arguments = json.loads(call.function.arguments)
                 result = registry.dispatch(call.function.name, arguments)
@@ -105,6 +127,22 @@ def run():
                     "content": result,
                 })
 
+            step_count += 1
+
+        # After the loop: `message.content` should have real text. If it
+        # doesn't, something unexpected happened (rare API edge case or a
+        # bug in the loop termination logic). Raise loudly rather than
+        # silently substituting a placeholder — silent fallbacks hide real
+        # problems and were exactly the 3.3 None-content workaround we're
+        # now removing.
+        if not message.content:
+            raise RuntimeError(
+                "Loop terminated but message.content is empty. "
+                "This shouldn't happen — check the API response and the "
+                "termination logic."
+            )
+
+        assistant_text = message.content
         messages.append({"role": "assistant", "content": assistant_text})
 
         processing_time = time.perf_counter() - request_started_at

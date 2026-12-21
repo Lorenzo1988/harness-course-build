@@ -1,0 +1,76 @@
+So in this video, we're going to be running a simple demo that is going to help us to visualize
+and confirm a bunch of the gaps that we discussed in the previous video. In the previous video,
+we saw gaps like no execution, no durable state, no environment, and the rest. And we're going to
+be running a simple script. This is a simple OpenAI script that is using the OpenAI SDK.
+We are creating a client and our client is calling the OpenAI API. And what we're doing
+here is that we are calling the GPT 4.0 mini model. And we're calling it as a user. And we're
+telling it that we want to read the file article.txt in this directory. We're just saying in
+this directory. So we're assuming that it should just assume the directory that the script is in.
+So summarize it in three bullets and save the summary to summary.md. So we are telling it here
+to perform an action. We're telling it to read a file, summarize it, and write a file. And if
+you look at these three actions, that's reading a file, summarizing it, and writing a file.
+These three actions, based on the gaps that we discussed from the previous video, only one of
+them can be performed by the model. Yeah. Reading a file, no, the model cannot do that. Summarizing
+the file, yes, the model can do that. Writing a file, nah, that is another file system responsibility.
+But don't take my word for it. Let us just look at this simple plain call to the OpenAI API.
+This is what a simple call looks like to a model. Nothing added, no harness filling any gap,
+just a simple call. Let us run this code. I've already added my OpenAI API key,
+which is something that you need to run this code. You need to add it with exports,
+OpenAI API key, then you pass your key here. So if you're running this code, make sure you do that.
+And I also have the article here, article.txt. It's just a random article about the printing
+press, but it doesn't, the content doesn't matter in the scope of this lesson. So we're going to
+run this code by saying python demo.py. And we're going to see what the model does
+and how it surfaces a bunch of the gaps that we have discussed. Okay. So the response is back.
+Let us read this and see what the model tells us. It says, I can't directly read files or interact
+with your file system. You see, it immediately recognizes its limitation. It says, I can't read
+files or interact with your file system. So it knows it can't access files. It then goes further
+to say, but I can help you summarize the content. If you provide the text from the article,
+you see a summarization. It is telling you what it can do. This is what I can do.
+It first tells us what it cannot do, which is a file system operations, then tells us I can
+summarize because of the text transformer. It can do text, then says, please copy and paste the
+contents of article.txt. And I'll assist you in creating a summary. It's describing what
+the action would should look like. Give me the file and I'm going to create the summary. You
+can then save the file yourself. Yeah, you can go save the file yourself. So you see the model
+exposing its gaps and also indicating its capabilities. And the gaps that we've discussed
+are surfacing in just this response. First, nothing happened. Nothing happened. If you look
+at the file system, nothing happened. No summary was created. There's no summary on MD, which is a
+lesson because this is not telling you that the model failed. This is what the model exactly does.
+It just tells you what it couldn't do gracefully. But in the outside world, nothing changed. Nothing
+changed. So the model cannot act. We've seen that. And that's a surface area problem in its
+purest form. The model's only channel of output is text. It can describe text. It can recommend
+action. It can decline action. It can even claim action. Sometimes the model will just outright
+lie to you that it created the file. But when you look at the environment, you don't see anything.
+So it can even claim that it did something, but there's no action. And we all know that the gap
+between describing something like writing a file and actually writing the file is two different
+things. There's a big gap between that. And that is something that has to be closed. That's a gap
+that has to be closed by the harness. So in this demo, we've been able to see the no execution gap.
+Surface, which is the fact that the model couldn't read or write the file. And the model was very,
+very transparent about that. It correctly said so. There's no environment. So there's no file
+system available to it in the first place. There's no file system. It doesn't even know where to find
+the article dot txt because there's no environment that it can access. Also, there's no durable state
+that might not be like outrightly visible right now that there's no durable state. But even if we
+give you the article, and it was able to generate a summary, and the following time we asked it
+about the summary, it is not going to remember that summary is not going to remember about the
+article. And it's not going to remember the summary. So there's no durable state. For example,
+if I go here, I change this. And I say, I just say, but can you at least tell me the name of the
+file, I asked you to summarize. Because earlier, we told you that there's an article dot txt. So
+even if it doesn't know what's inside, even if it doesn't know what is inside the article dot txt,
+we have told it as an article dot txt. Now we are asking it for the name of the file,
+we asked it to summarize. Let's see what it tells us. See, I don't have the ability to access files
+or remember previous interaction, it, it is literally telling us the gaps. And these are
+the gaps that your honest needs to fill. If you want to convert your model into an agent,
+filling these gaps is what the honest is all about. So it tells us, I can't remember previous
+conversations or previous interactions. If you provide a title or content of the file,
+I'd be glad to summarize or discuss it. Now I didn't get a summarize from the previous
+prompt, we literally said summarize here. So it's kind of remember that we're talking about
+summarizing a particular article. So the long form of it is that your honest is every piece of code,
+configuration, and execution logic that surrounds the model and makes it capable of acting,
+remembering, learning, verifying its output, and persisting state. That's basically what the honest
+is all about. That's what we're trying to drive out with the previous lesson on this lesson,
+everything you are wrapping around your model to make sure that it is capable of taking actions,
+it can remember past interactions, it can learn from previous conversations,
+it can verify its output, and it can also persist files and information to state or permanently.
+That is what the honest is all about. Everything in an agent's development that is not the model,
+everything that is wrapped around the model to make it function as an agent, everything that
+closes the gap between description and action is the honest. And in coming videos, we're going
+to be looking at each of those honest items, one after the other.

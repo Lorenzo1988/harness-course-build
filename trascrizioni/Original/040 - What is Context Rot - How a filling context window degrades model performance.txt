@@ -1,0 +1,251 @@
+So in this section, we're going to be diving into the context layer of our harness now your job as a context engineer
+That's actually a role on its own
+Everything just seems to be on the harness engineering right now
+But your tasks or should I say your responsibility when it comes to context engineering can be
+summarized into three first
+assembling the context
+This is you determining what goes into the context what goes in for every request what is sent to the model
+For every single request and that's what we've been doing so far in this course
+We've been assembling our context with the user prompt. We've added an agent MD
+We added a system prompt. We've also added two calls
+We've added rag web search and so many things like our conversation history also, which is our short-term memory
+We have added all that. So we're assembling context so far
+So as a context engineer that you are you've already started assembling
+Context you have started fulfilling this role. The next two roles are one
+Managing the context window context windows are limited. We all know these models come with a fixed context window
+250 K 280 K 500512
+1 million tokens 2 million tokens, which later on you're going to see does not really matter
+But a second task as a context engineer is that you're managing the context window meaning that you
+are fitting your information in the relevant
+Information and making sure that you don't exceed that limited resource that fixed context window
+You're making sure that you don't exceed it. So that's your next task
+That's one of the tasks we're going to be performing in this section. The third one is dealing with
+Context rots dealing with context rot now over time your context is going to degrade that context
+Assembling and so far
+We've just been doing full replays is going to degrade at some point and this degradation is not just one failure
+it is five different types of failures that we're going to be looking at and
+everything everything that all these five
+Contribute to the context all these five failures is what we are going to be calling context rot
+Over time the context degrades you start packing a lot of irrelevant information
+You start packing a lot of verbose information you start packing a lot of distracting
+Information that starts to really hurt the type of responses that you get from your model
+So dealing with context rot that is your third responsibility as a context engineer
+So first we are assembling the context which we've been doing so far
+We have been stacking the context with system prompt the users prompt the conversation history
+From our private data web search and all that we've been doing that but we have just been
+Shooting it to our context window without any care. We don't monitor our context window. We don't
+check whether we are exceeding it
+We're not doing all that. We're just shooting requests and so far that's been good
+But that's because we've just been having tasks that are not complex enough to fill up the context window
+So we've been good so far, but in a production application, you would always need to manage this
+You'd always need to manage this couple of you may have seen at a point in the cloud UI cloud
+That's the cloud app or the cloud web UI
+You see it saying something like compacting like it's compacting so that we can continue the conversation
+That is cloud cleaning up the context window. Even in cloud code. There's a compact a slash compact
+Command we're going to be building our own version of that in this section
+Also, and these are some of the ways you cut down the length of your context window as to make sure
+that your conversation
+Is still coherent then also dealing with context rots, which is basically all we're going to be
+doing in this section
+We're just going to be deploying the strategies the standard strategies that
+Can be used to get rid of stale data to make sure that our context is not packing junk
+So those are the three responsibilities assembly context managing the context window and dealing with context rots
+Let us look at the five failure modes the five ways our context gets to rot
+Now the very first one is something called the lost in the middle problem
+The lost in the middle problem Greg Borkman the CEO of open AI though. He came out like two years ago
+That time that prompt engineering was still in supreme came out like two years ago and he came with
+this standard prompt template
+Oh, this is how you this how you should arrange your prompts
+This is how you should distribute information in your prompt and there was something he mentioned
+He said that the most important information should be at the top and at the bottom
+He just said it. He just said it and it felt like gold. Oh, this is silver bullet to making your prompts effective
+Just put the most important things at the top and at the bottom even specified the type of
+information that should go in this section
+What he was actually referring to that time is the lost in the middle problem
+Because models pay more attention to the content at the top because they believe that that is where
+your instruction kind of starts from
+So they pay a lot of attention to the context at the top. That is the beginning of the description of the task
+Then they also pay attention to the content at the bottom
+Because that seems to be the most important thing right now the most important task the urgent current
+Task that you want to perform Greg Borkman obviously didn't call it a problem because if you've done
+anything in product marketing
+You know that you don't speak of your product in a negative
+Connotation you put out
+Narratives that tilt to the positive so it came out with the solution to a problem without mentioning the problem
+It just came out to present a solution like it's some sort of productivity act
+But what this was actually showing is this lost in the middle problem?
+models pay attention to content at the beginning of their context and
+Content at the bottom of their context all that middle content is and edges
+You know summarized or it gets less attention the middle content gets the least
+attention these even documented in one of the AI research papers as the lost in the middle pattern
+and it applies to all types of
+Models all families of models and all sizes of models it applies to everything
+So let's say you inject like 20 different documents into your context and the relevant one is document 10
+The model will most likely miss it because document 10 will be around the middle document 1
+Through let's say 5 and document 15 through 20 are going to be getting more attention
+So you have to make sure you are placing the most important information at the very top of your
+context and at the very bottom
+Of your context to get by this problem
+You know honest as you've seen our system prompt is at the very top at the very top
+Our system prompt goes at the top and our last user message that our latest user message goes at the bottom
+Everything in the middle
+two results from five tons ago some retrieved chunks session history all those kind of thing in the middle and
+get lesser attention than the system prompt, which is kind of like our control plane and
+The user message, let's say like the last three tons, which defines the current task
+So we've been doing that so far even without knowing about this problem
+We've been doing it in assembling our context
+But it gets to a point the session continues to grow and grow and grow and as it grows the context grows
+The middle grows and before you know it some important information starts to land in that middle
+So, how do we make sure that we keep our context fresh enough for everything to still get a good amount of attention?
+We're going to be implementing a strategy to try and do that. Second is attention dilution
+Attention dilution now one thing you need to understand about LLMs is that you do use the transformer architecture
+Sure, that's not a surprise. There is a transformer architecture
+There's one trait about the transformer architecture and it is that it's an attention based
+architecture and that attention is
+Limited that attention is a fixed resource
+So there's only so much attention to go around the model doesn't have attention to pay to every single token
+That it processes, so let's say you have a context that has 5,000 tokens
+each token in that context is going to get more attention than another context that has
+50,000 tokens a context with a 5,000 token payload will be able to give more attention to each individual token
+than another context with
+50,000 tokens because the attention is more like you're stretching a rubber band to go around the entire tokens
+If you have too much tokens that rubber band is going to be so stretched that it might break
+But if you have a few tokens, you can wrap the rubber band even have more wrap a second time
+Have more left wrap it all time and it binds them into a very strong bond. So that our attention
+works attention is limited
+So the more tokens you pack into the payload of your context a lesser attention each token is going
+to get this is why
+Like I kind of hinted earlier that all these larger context windows don't really work
+So Google came out one time Gemini came out one time and they said yeah
+We're going to give you guys 1 million tokens the context window and everyone went wild
+I followed that particular Google I that was the first time we're hearing
+million a million when it comes to the context window a million and
+Everybody just went crazy and there was even a time
+Sundar came back and was like one more thing like a kind of one more thing moment and he said, you know what?
+How about we give you 2 million tokens and the whole hall just went crazy like 2 million talks
+We're trying to beg open AI and cloud to give us
+500 K tokens that here is Google coming out with 1 million tokens 2 million tokens and everybody just felt oh
+Wow this time to dump my entire library of PDFs and just tell it to generate a novel from there Oh
+I can now drop like five different movies into Gemini and tell it to read all that and help me
+generate a novel out of
+That and everybody just felt it was the permission to dump as much information
+Into the context window. I remember I wouldn't remember I
+Had a process a 45 minute movie. Yeah another time. I was making this Gemini cause
+Gemini video and I added process a 45 minutes video and it did it
+It was able to summarize it. But today we are in September. I'm recording this September 16th
+Well, how is Gemini doing? How is Gemini doing? Gemini is one of the worst voters, right?
+Gemini is behind also one of the worst but its position is not what you would think it should be
+from the godfathers of AI
+People that created the transform architecture Gemini is behind GLM Gemini is behind Kimi Gemini is behind Grok
+So we're not even touching open AI
+Gemini is behind Kimi Grok and
+GLM that's the latest Gemini is behind all that. I'm talking of Gemini of like three weeks ago
+It's behind Kimi that came out two months ago
+GLM also around the same Kimi timeline and Gemini that was out three weeks ago is worse than these models
+Google spends close to five hundred million dollars on AI infrastructure every day and they are behind
+Moonshot the creators of Kimi with 300 employees. Moonshot has a total of 300 employees
+I'm sure that is not even as much as Google's entire AI team let alone the old Google
+Sorry, this is not a Google rant by the way
+So basically people ignore the fact that attention is a fixed resource
+So it doesn't matter how you increase the context window, it doesn't matter how you enlarge the context window
+You're only giving people more chance to pack more tokens into the context window
+But the attention of that model is still fixed. It's more like in having a diner
+you have a diner and
+Let's say the diner can contain your current diner can contain 50 people and you have three servers in the diner
+You have three people serving in the diner. Then you come and say, you know what?
+Why don't we increase the size of the diner to contain 250 people but still leave the servers to be three?
+The servers should still be three that is not going to that's not going to make people get served faster
+It's not going to do that because while you're changing the floor space while you're expanding the floor space
+You're not increasing the number of servers the people that give attention to your customers. You're
+not increasing them
+You're just increasing customers. So Google was basically increasing the amount of tokens you can pack in meanwhile
+Attention is still a fixed resource still a fixed resource So yeah
+That is the attention dilution problem the more tokens you pack in the more the attention is diluted
+our system prompt right now
+Let's say is over a thousand tokens after the last chapter. It works in a very fresh session when
+you start a fresh session
+it will work fine the
+Instructions are going to hold true
+But by the time you start getting to turn 15, you are in this like 15 turn session
+20 turn session you have several recall results
+You have several web results already in context the same system prompt is going to start to degrade
+It becomes one voice amongst many is just becomes something that has to compete with the now limited attention
+Fine is at the top and the model is going to pay more attention to it
+But that more attention gets lower and lower the more guys you pack in so that is the attention dilution problem
+Next is the distractor amplification
+Problem the structure amplification problem the more irrelevant
+Information you keep having in your context the more it is going to distract the model from what matters you have
+Your system prompt which is very very important
+User messages, which are very very important, but then you have like this bunch of HTTP
+result tokens from a web search so many HTTP headers
+When we start doing a tool of loading you see a bunch of irrelevant information that pay no
+Reasonable contribution to the models answers, but they came from web results taken from rag results
+They came from some tool results on bash commands like that and they all dumped into the context
+It starts to distract the model because while there are definitely important information within all the tokens
+It needs to process there's so much noise
+They're just so much noise things that have been used like five tons ago at you're still in the context
+Why are they still there? They've been used like 15 tons ago. They've been used like 20 tons ago.
+They are no longer relevant
+We've gotten what we want from them
+Probably it's even just a quick question sidebar that we asked and we came back to what is relevant
+But those stuff are still there. They are still hanging around. We need a way to clear them
+So that's what the distraction amplification problem looks like the more irrelevant tokens
+You have inside your session the more
+Distractors are accumulated old retrievals that were relevant to the query at a time, but are no longer relevant now
+They still sit in the context. They still get read and they continue to affect the models reasoning
+So that's the structure application. The next is repetition bias
+Repetition bias, which is kind of funny the more a particular piece of content gets repeated inside your context
+The more the model would think it's important
+Yeah, the more a particular piece of content appears is being repeated in your context the more the
+model is going to assume
+Yeah, this is important. This has been mentioned ten times. It must be important. This has been mentioned seven times
+It must be important and this might just be overlapping such snippets from multiple queries
+Retrieve chunks that overlap because of the chunkers overlap setting
+Two results that kind of quote each other
+They are just stuff they are not important
+But because the model is seeing them a lot because it's model is seeing them over and over the model says
+Oh, this should be important
+And this should really play into the solution this particular rag result that probably was only need dead ones
+But just kept appearing over and over again. Yeah, it must be important to who won the FIFA World Cup
+It must be important to the system architecture
+I'm trying to plan and most likely it is not
+But because the model keeps seeing it the model interprets that as yeah, this must be an important fact
+So that's another problem that causes context rot in our honest
+We've seen things like recordings like web search the add to all those things if our Kafka
+ADR from our private data continues to appear on and on continue to be recalled on and on
+Inside our context window the model is going to start thinking it is very very important
+And it is going to be considering it even in decisions that don't have anything to do with that
+constantly repeated information
+That's repetition bias. The next is cost and latency. Now. This is not a rot
+It's just maths the more tokens you have the more you're going to pay every single call
+We'll be making because we're using the opening API. We are paying money. We're paying real money
+This is not monopoly money or game coins
+We're actually paying real money for this stuff and you're using a local model cool
+You might not be paying real money, but you are burning out your system
+So there's cost in some way or the other but this course is actually talking about money and even
+Your latency is going to compound because the more you need to process the more tokens you need to
+process the more compute
+You will need for that
+Processing and the more computing each for that processing the longer is going to take to process those tokens
+So you introduce more cost in terms of real dollars and you introduce higher latency into your old flow
+So these are our failure modes and the next thing we're going to be doing is
+Deploying strategies to help us combat this now from this section
+We're going to start solving what I call the hard problems in the harness the difficult problems in the harness
+We've done some cool things in the past and they were awesome and those problems most of them are
+their standard solutions
+This one's going forward also have standard solutions and those are the solutions that we're going to be deploying
+But how you implement them is going to be based on how well you understand the problem
+How good you are your experience how good your experience is and the type of algorithms you deploy
+the kind of algorithms?
+Any kind of strategies you deploy?
+So we're going to be solving these problems why I'm bringing this up is that you can always improve the solution
+You can always improve the solution. You can always take what we have done and Apply your own
+Optimizations, this is where the optimizations come in and even the standard analysis out there are
+still on a journey of constantly
+Optimizing these strategies. So I just want to put that out there so that you have that in mind as
+you're seeing the solutions
+Oh like oh, I can make this better. I can tweak this I can do it this way
+I can arrange it this way and I think I will get better results
+So I want you to go in with that curiosity
+Don't just watch the solutions go in with that curiosity to not just understand the solutions, but also
+Improve them in your own analysis. So yeah, that's that. Let's get to building

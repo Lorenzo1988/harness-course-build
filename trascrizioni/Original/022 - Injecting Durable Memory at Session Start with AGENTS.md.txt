@@ -1,0 +1,262 @@
+In this video, because we already have our file system infrastructure in place, we're
+getting a little excited.
+So we're going to be jumping, we're going to be dipping our toe into memory.
+Yeah, we're going to be dipping our toe into memory.
+But basically, just to test how the file system is involved, and we're going to be starting
+by implementing agents.md, we're not going to go further than agents.md for memory in
+this particular section, the memory section is still there that is going to take care of all this.
+And even the agents.md we're going to be building here is going to be lightweight.
+But just to test run our file system tools to see that they are absorbing this correctly
+and also updating it correctly.
+So we're going to be implementing cross section memory using agents.md, agents.md is a standard
+static file that is used to give instructions to your agents, mostly coding agents instructions
+that would persist from session to session for a particular project for a particular project.
+So this file will always be loaded at the beginning, and we're going to write to it
+when we're done.
+We're going to load it at the beginning of our session, and we're going to write to it
+when we're done.
+That's that's what we're going to be doing in this video.
+That's how simple we're going to be keeping it we read from it down the standard you read
+from it at the beginning of the session, then we're going to write to it at the end of our session.
+Now reading memory is a harnesses job.
+Reading memory is a harness job because we want it to always happen.
+It has to be a guaranteed action.
+So guaranteed as session start, the agents.md file is going to be read.
+We're not going to leave that to the model to remember because the model can forget to read it.
+If we leave that to the model, the model can forget to read it.
+Now writing to the agents.md after a session on the other hand is something that we would
+give to the model.
+Normally, we don't like giving memory update operations to the model.
+But for this particular operation, the model will need to be involved because the model
+is going to help us decide what is worth remembering.
+We can have a set of add coded rules in the harness for defining what is worth remembering.
+We can only tell the model inside a prompt so that the model makes sure that it writes
+this into the agents.md file.
+So we have a add constraint on the harness side, which is to read this agents.md file
+into the session.
+And then we have a soft constraint on the agent side, which is to always update this
+file at the end of each session so that subsequent sessions can pick up and get full context
+of what we're working on.
+So back in VS Code, let us begin wiring in our memory file.
+So the first thing we are going to do is go back into our harness folder and create a
+folder for that.
+Like I said, we're just dipping our toes into memory for now, this is not a memory chapter.
+So we're going to be coming back to this folder in his own section.
+So create a memory folder, then inside here, going to create a file called agents underscore
+md.py, agents underscore md.py.
+This is going to contain all the code that is going to be handling our agents.md file.
+So I'm just going to grab the content for this and paste it here.
+Like I said, I will continue to repeat it, all code can be found in the repo, you just
+need to go to the branch for the lesson, and you're going to find it there, you're going
+to find it there.
+So let's look at this file, we have all the intro section, cross session memory, agents
+dot md pattern, blah, blah, blah, the harness reads, the model writes, or rather the agent
+writes, and all that is all good.
+But that does go to the code itself.
+The first thing we're doing is that we're importing the workspace, we get a workspace
+in and we tell our code by creating this agents md path constant that we want to have our
+agents dot md file inside our workspace.
+So it is code to our workspace.
+We then give you the template for the file.
+With this constant agents md template, we give you a template.
+So first we start with the project memory section.
+These are comments, each section, I'm adding comments, the model is going to replace it by itself.
+But it's just to tell the model what it should put in these different sections.
+So for the main file, this file is the agents durable memory session, the harness loads
+it at the start of every session, update it whenever you learn something worth remembering
+for future sessions.
+So this just kind of gives the model the whole gist about what this file is about.
+And we have a project context section.
+This is what this project is about, what it does and what it is for.
+The code or the conventional section is going to contain things like code style, naming
+patterns, libraries used to preferences and the likes decisions, there's going to be choices
+that have been made and the reasoning behind them, gotchas, things to remember about this
+code base that might trip up in the future sessions, things like quirks, none of yours
+dependencies and common mistakes.
+So the model will read that up and know what to put their active tasks was currently being
+worked on clear entries when work completes.
+So if you have finished a particular task, just clear it, don't put it here.
+So that we don't so that the model doesn't think we're still working on it.
+So yeah, we have a function that loads this file, just basically reads from it first by
+checking if the path exists, if it exists, it then writes the template into it.
+So immediately we create that file, the template, this template, we just looked at is going
+to be written into it, then we just return it back, return it back, return the contents back. So that's good.
+Now we all for this file, let us make sure that we are importing this module in our init
+folder, or rather, sorry, think it needs its own init folder.
+So we create a module file here.
+And then we just we import the only thing that we have here, which is load agents MD.
+And it also has a side effect.
+So we just make sure that we're silencing that warning.
+So this is good.
+The first side effect, by the way, is that it just basically creates the agent.md file.
+So this is all good.
+Now let us wire it into our agent file, which I promised myself I wasn't going to close
+again, but I've closed it.
+Let us get agent.py back.
+The first thing we're going to do is to import our memory, let's just do that on the registry.
+So we'll say from hannes.memory, import load agents md, okay, that's good.
+So we have that in place, our system prompt that doesn't change for now, let's just that doesn't change.
+Let's just skip that.
+The next place we're going to go is where we would make sure that we're loading that
+file before the very first message.
+So I'm just going to bring this here, his own bottle of comments just to tell you what's going on here.
+So we load the agent.md file, we load it.
+Now we need to add it to this message initialization.
+So the system message is going to go in first, that is like the big boy, that's the first guy.
+But we also need to create another message of the type system.
+Yeah, you can actually create more than one system message. Yeah.
+For those of you wondering, you can create more than one.
+So we can have that in place.
+The model is going to always read it as just one system message though, it's going to read
+everything concatenated together.
+But when you have observability coming in, you can see them as different layers and it
+helps to debug better.
+So we'll say the content of this one to agents md, okay, that's good.
+So we have that in place also, which is good. What else?
+Yeah, I think that should be all.
+That should be all.
+So we just basically load it in.
+We load it with this function and we pass it into our initialization so that our context
+is cascading through our entire conversations. So that's good.
+Like I said, we're not updating the system prompt for now.
+So this is the now where we get to update it.
+So where's the notes again? Yeah.
+So I'm going to add a new section and that is for agents.md inclusion.
+So I'm going to come under the one that defines the instructions for the git tools and then
+paste a new one down here, you know, down here.
+So it's quite much.
+Yeah, it starts here.
+So it says the workspace contains an agents.md file, your durable memory across sessions. Okay.
+It is automatically loaded into your context at the start of every session, update it using
+the right tool when you learn something worth remembering for future sessions.
+Good things to write include project context, which is the code base, which is or what this
+code base is, what it does, who uses it, conventions you've observed, code style, libraries, naming
+patterns, decisions that have been made and reasoning behind them, gorgeous quirks, non-obvious
+dependencies, things that have tripped up earlier, things that have tripped up earlier
+sessions and active tasks was currently being worked on and clear when complete.
+So this is basically just a repeat of what is in the agents.md file.
+Just trying to tell it, yeah, fill this into these sections.
+It says when updating the agents.md without the existing structure, does the section headings
+add from others, add to the relevant section instead of replacing the whole file.
+If the section starts with a parentical hint, like what is this project, those are the hints that we added.
+We place the hint with real content as we fill it in.
+So that's all good.
+Soft constraints though, because the agent can still decide to do whatever it wants to with that.
+But at least we know that we're going to get something good.
+So these are all good.
+Now we can run the project.
+First let me get rid of this hello file from the previous lesson so that we start this afresh.
+And now we can run our agent.
+We can run our agent and see what we got.
+Let's say python-m harness.agent.
+Okay we're in our agent. That's good.
+First, let us ask it, what files are in this workspace without checking the workspace?
+What files are in this workspace?
+It tells us git and agents.md. Awesome. Awesome.
+So we know about git from the previous lesson.
+But now we are being told that we now have an agents.md file. That's cool.
+Let us look at it.
+So we have it here.
+And if we open it up, you can see the template.
+The template is there.
+So immediately we initialize this workspace.
+We have our agents.md file.
+So we're now initializing both the git and our agents.md file.
+That's pretty cool.
+Let me close this.
+Let's go back to our session.
+And here I will say, oh great.
+We are going to be working on a small CLI tool called, let's try and give it a name, called todo.
+That's fine enough.
+That stores tasks in a JSON file.
+So we are trying to give you some conventions now.
+Use the snake case convention.
+Update your memory file with this.
+So yeah, I would say we're going to be working on a small CLI tool called todo that stores
+tasks in a JSON file.
+Use the snake case convention and update your memory file with this.
+So let's get that in.
+What does it respond to us?
+It says, I've updated the memory file and created a directory for the todo CLI tool
+with an initial tasks.json file.
+The memory now includes the project context and conventions.
+Oh, that's awesome. Wow.
+Let us see what we did.
+So it created this folder, todo.
+And we have tasks.json where it is going to be saving the todos because we told it to.
+Then our agents.md, if we check it, it didn't update.
+But let us, first, let me see what I said.
+I said update memory.
+I said update your memory file with this.
+So I said update your memory file with this.
+It actually updated a file called project memory.
+It didn't see it as agents.md.
+So you see, that is a soft constraint.
+That is a soft constraint coming from our model that is basically skipping the fact
+that we said the agents.md is our memory file.
+So what I'm going to do, so you see, we are beginning to expose more limitations of the model.
+We're exposing more limitations of the model.
+So what I would tell it to do is that put this update regarding the project and what
+we have done so far in the agents.md file according to its structure.
+So let's tell it to do that part of the operation.
+It has already created the to-do stuff and it has gotten us back. So yeah.
+Now you see, it says no text used tools only.
+No text used tools only.
+We see that the agents.md is still the same.
+It's still the same.
+Now that is because we told it to do two things.
+We told it to do two things at once and it required two tools.
+First, it has to read the structure of the agents.md file, then it has to write what
+it needs to write into it.
+So it could only read the structure, but it didn't write it.
+So that is the whole tool budget issue we have now.
+We have only one tool budget.
+We have one single tool budget, but we give it a task that requires two tools calls.
+So now let us tell it to do that update step.
+Now update the agents.md file with the required context.
+So it says the agents.md file has been updated with the project context and conventions for
+the to-do CLI tool.
+Now let us see what it gave us.
+So now we have something.
+It says this file is the agents.md, so we have all that still in place.
+It didn't touch that side.
+So project context is a small CLI tool called to-do that stores tasks in a JSON file.
+Conventions is a snake case convention for naming.
+We've not made any decisions yet. No gotchas yet.
+The active task is that we are developing the to-do application.
+So that's awesome. That's awesome.
+And we're beginning to see that that's the budget issue that we keep running into because
+we don't have the react loop yet.
+Now let's tell it to commit and update the memory file.
+So it commits the agents.md update.
+Commit the agent.md update.
+So let us tell it that.
+The update to agents.md has been committed with the message update agents.md with project
+context and conventions for the to-do CLI tool. So that's cool. That's good.
+And now we can just quit. We can quit.
+And it says goodbye.
+And we have our agents.md file with all the conventions that we need.
+And when we run this again, it can simply pick up from this state.
+It can simply go to this file and pick up from this state over again.
+Now let us run the agent to do that.
+Let's run the agent once again to do that.
+Let me clear this session.
+Let's run the agent again.
+And let's simply ask it, what project are you working on?
+What project are you working on?
+Remember, the agents.md file is always read at the very beginning of a session.
+So what project are you working on?
+It says, I'm working on a small CLI tool called to-do that starts tasks in a JSON file.
+How awesome is that?
+Remember in the previous video where we are trying to talk about some migrations, then
+we broke that session, like we exited that session and we came back and we tried to remind
+it of the migrations and it was telling us it doesn't have context.
+Yeah, this version of the harness does not have that problem anymore.
+It doesn't have that problem anymore.
+It tells us specifically what it is working on.
+We can also ask it any conventions we are working with.
+I see it says, yes, I'm using snake case convention for naming. Awesome. Simply awesome.
+So we now have a harness with a little piece of long-term memory.
+It can remember what it is doing in a previous session and pick it right up in a subsequent session.
+Now we're still going to be testing this with more prompts, but I'm going to leave that
+to the next video.

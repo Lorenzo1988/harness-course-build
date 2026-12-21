@@ -1,0 +1,100 @@
+In this video, we're going to be kicking off this file system section by first discussing
+why we need a file system first.
+Why the file system is the first thing we are making sure that our harness has. Why?
+Why can't we just start with memory?
+Why can't we start with tools?
+Why can't we start with context management?
+Now you see, the file system isn't just another tool, it is actually the ground floor
+that every other harness layer assumes already exists.
+You see, every other harness layer needs an environment to work in.
+They need an environment to read, an environment to execute, an environment to write artifacts to.
+Without this environment, how is any one of them going to operate?
+You can build a harness without a bash tool, you can build one without a sandbox, you can
+even build one without web search.
+None of those choices are going to break other features.
+But you cannot build a harness without a file system, at least not one that does anything useful.
+The bash tool simply needs somewhere to put its output when it executes commands.
+Your sandbox at its heart is basically just a file system that the agent operates on.
+Long running agents also need a place to write things down so they don't have to keep everything in context.
+Also, multiple agents working together need a place to share their output, they need a
+place to leave notes so that other agents can pick it up.
+Agent A can perform an operation, write its output into the file system for agent B to
+pick up and continue with the task, and so on and so forth.
+This is what makes the file system fundamental to our harness.
+It is not the most exciting harness primitive, but it is one that every single component depends on.
+Now, the file system performs three main jobs and we're going to be looking at each one of them.
+First, it serves as your workspace.
+Like I said earlier, the agent needs a place to put things, the agent needs a place to
+drop things, to write files, to write notes, to put through results, plan out a task by
+writing the intermediate steps, write out an intermediate result that another step is
+going to pick on and consume.
+Without a workspace, every piece of work the agent does has to live in the conversation history.
+And we don't want that because that will simply be competing with every other thing inside
+the context budget.
+So, a workspace helps manage all that.
+With a workspace, you can easily manage work that accumulates.
+Turn 3 produces a draft, Turn 17 reads from the draft and improves it, and Turn 30 reads
+the improved version and ships it.
+The next job the file system does is offloading.
+Oh yeah, offloading.
+Because you see, your context window is finite, but the file system is not.
+Every model has a maximum context length and once you hit that, you can't add any more stuff.
+For example, an agent that is doing serious work will run into a hard ceiling unless something
+absorbs all that overflow.
+The file system is what is going to help you absorb that because anything the agent doesn't
+need to think about right now, but might need later, easily gets offloaded to the file system.
+The trick is that the agent doesn't lose access to it, it just changes how that information is assessed.
+So, let's say before, in the context window, the agent has to load that information into context.
+Once it's offloading, you can simply put that information inside the file system, create
+a pointer to it, and simply use that pointer to access that information anytime it's required.
+This automatically reduces the footprint of that information inside the context window,
+leaving more space for important stuff, and whenever that information needs to be read
+in, it is simply read in through this pointer.
+So basically, instead of the agent saying, this content is sitting in my context window,
+it becomes, well, this content is at this part, and I can get to read it anytime I want to.
+Another example of this is when you have a tool that returns, let's say like 10,000 lines of log output.
+Let's just imagine that.
+10,000 lines of log output.
+Writing that whole thing into your model's context would consume most of the token budget.
+So, you want to write that to a file and give the model only the head, the tail, and a reference.
+This keeps your context window budget intact.
+Another example of where this is very, very important is when you have a long task that
+generates intermediate findings.
+These findings are most likely not immediately useful, but you might need them later.
+They might matter later.
+So, what happens?
+They get written to a file, and the agent can read it on demand.
+Also, the conversation itself, once it's too long, you can compact it and drop the original
+into your environment.
+The full conversation goes to disk, and the context starts afresh, and this context can
+always reference that full conversation anytime it is needed.
+This is the job we're going to be doing in the context management layer of this course,
+where we'll be tackling context management head-on, using strategies like compaction
+and tool call offloading to help us offload information to disk.
+Without the file system, that wouldn't be possible.
+Another job that our file system does is to act as a collaboration surface.
+Yeah, remember when I mentioned multiple agents working together and having to dump information
+that other agents can pick up?
+Yeah, multiple agents or multiple sessions of the same agent need somewhere to share state.
+For example, let's assume you have a long-running task that is split into multiple sessions.
+Today's session does part of the work, writes its progress somewhere, and hence, tomorrow's
+session then comes and reads that progress where the first session stopped.
+That somewhere where the first session wrote its information and the second session is
+picking it up is the file system.
+It's the file system, and without it, every new session starts from zero.
+The agent can never make progress on anything bigger than a single session can hold, but
+the file system, as many sessions as possible, can continue to use it as a scratchpad.
+Also, imagine multiple agents working in parallel.
+One agent is the orchestrator, and you have a couple of sub-agents.
+The orchestrator is guiding the operations, while the sub-agents are focusing on their
+independent tasks.
+These sub-agents need a way to share results.
+They need a place to say, yeah, this is what I did, this is the result of what I did.
+If you are passing everything through the conversation history, it cannot scale, it's
+going to bloat up, and it is even going to confuse the model that is powering the agent.
+However, if you write outputs to file, the orchestrator can pick it up, other agents
+can pick it up, and collaboration becomes seamless without having to bloat anyone's context window.
+The file system simply becomes their shared whiteboard for taking notes.
+So, workspace, offloading of information, collaboration, these are powerful features
+that a harness cannot do without, and the file system is the one that is going to power up everything.
+Next video, we're going to start constructing our file system.

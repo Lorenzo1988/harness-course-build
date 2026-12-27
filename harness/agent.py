@@ -5,7 +5,9 @@ from pathlib import Path
 from harness.config import STEP_BUDGET
 from harness.memory import load_agents_md
 from harness.model_selector import select_model
+from harness.sandbox import Sandbox
 from harness.tools import registry
+from harness.tools.bash import set_sandbox
 
 # The synthetic system message injected when the step budget is exceeded.
 # It tells the model why it's being asked to stop and what shape its
@@ -33,86 +35,102 @@ def run():
         return
 
     client, model = selected
-    messages = [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "system", "content": load_agents_md()},
-    ]
 
-    print("Agent ready. Type 'quit' or 'exit' to leave.\n")
+    # Start the sandbox and wire it into the bash tool. This creates the
+    # Docker container, bind-mounts the workspace, and cleans up any orphan
+    # containers from prior crashed sessions.
+    sandbox = Sandbox()
+    sandbox.start()
+    set_sandbox(sandbox)
 
-    while True:
+    try:
+        messages = [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": load_agents_md()},
+        ]
 
-        # 1. Get input from the user
-        user_input = input("you > ").strip()
+        print("Agent ready. Type 'quit' or 'exit' to leave.\n")
 
-        # 2. Allow the user to leave cleanly
-        if user_input in {"quit", "exit"}:
-            print("Goodbye.")
-            break
-
-        # Skip empty lines without making a model call
-        if not user_input:
-            continue
-
-        # 3. Append the user's message to the history
-        messages.append({"role": "user", "content": user_input})
-
-        request_started_at = time.perf_counter()
-        # Full ReAct dispatch loop — replaces the single-round dispatch
-        step_count = 0
         while True:
-            response = client.chat.completions.create(
-                model=model,
-                messages=messages,
-                tools=registry.get_schemas(),
-            )
-            message = response.choices[0].message
 
-            if not message.tool_calls:
+            # 1. Get input from the user
+            user_input = input("you > ").strip()
+
+            # 2. Allow the user to leave cleanly
+            if user_input in {"quit", "exit"}:
+                print("Goodbye.")
                 break
 
-            if step_count >= STEP_BUDGET:
-                messages.append({"role": "system", "content": BUDGET_HIT_MESSAGE})
+            # Skip empty lines without making a model call
+            if not user_input:
+                continue
+
+            # 3. Append the user's message to the history
+            messages.append({"role": "user", "content": user_input})
+
+            request_started_at = time.perf_counter()
+            # Full ReAct dispatch loop — replaces the single-round dispatch
+            step_count = 0
+            while True:
                 response = client.chat.completions.create(
                     model=model,
                     messages=messages,
                     tools=registry.get_schemas(),
-                    tool_choice="none",
                 )
                 message = response.choices[0].message
-                break
 
-            messages.append(message)
+                if not message.tool_calls:
+                    break
 
-            for call in message.tool_calls:
-                arguments = json.loads(call.function.arguments)
-                result = registry.dispatch(call.function.name, arguments)
-                messages.append({
-                    "role": "tool",
-                    "tool_call_id": call.id,
-                    "content": result,
-                })
+                if step_count >= STEP_BUDGET:
+                    messages.append({"role": "system", "content": BUDGET_HIT_MESSAGE})
+                    response = client.chat.completions.create(
+                        model=model,
+                        messages=messages,
+                        tools=registry.get_schemas(),
+                        tool_choice="none",
+                    )
+                    message = response.choices[0].message
+                    break
 
-            step_count += 1
+                messages.append(message)
 
-        # After the loop: `message.content` should have real text. If it
-        # doesn't, something unexpected happened (rare API edge case or a
-        # bug in the loop termination logic). Raise loudly rather than
-        # silently substituting a placeholder — silent fallbacks hide real
-        # problems and were exactly the 3.3 None-content workaround we're
-        # now removing.
-        if not message.content:
-            raise RuntimeError(
-                "Loop terminated but message.content is empty. "
-                "This shouldn't happen — check the API response and the "
-                "termination logic."
-            )
+                for call in message.tool_calls:
+                    arguments = json.loads(call.function.arguments)
+                    result = registry.dispatch(call.function.name, arguments)
+                    messages.append({
+                        "role": "tool",
+                        "tool_call_id": call.id,
+                        "content": result,
+                    })
 
-        assistant_text = message.content
-        messages.append({"role": "assistant", "content": assistant_text})
+                step_count += 1
 
-        processing_time = time.perf_counter() - request_started_at
-        print(f"\nagent > [Tempo di elaborazione: {processing_time:.2f} secondi]\n{assistant_text}\n")
+            # After the loop: `message.content` should have real text. If it
+            # doesn't, something unexpected happened (rare API edge case or a
+            # bug in the loop termination logic). Raise loudly rather than
+            # silently substituting a placeholder — silent fallbacks hide real
+            # problems and were exactly the 3.3 None-content workaround we're
+            # now removing.
+            if not message.content:
+                raise RuntimeError(
+                    "Loop terminated but message.content is empty. "
+                    "This shouldn't happen — check the API response and the "
+                    "termination logic."
+                )
+
+            assistant_text = message.content
+            messages.append({"role": "assistant", "content": assistant_text})
+
+            processing_time = time.perf_counter() - request_started_at
+            print(f"\nagent > [Tempo di elaborazione: {processing_time:.2f} secondi]\n{assistant_text}\n")
+    finally:
+        # Tear down the sandbox no matter how run() exits: normal exit,
+        # exception or Ctrl-C. Hard crashes are handled by the orphan
+        # cleanup in Sandbox.start() on the next session.
+        print("Stopping sandbox...")
+        sandbox.stop()
+        print("Sandbox stopped.")
 
 
 if __name__ == "__main__":

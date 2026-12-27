@@ -1,37 +1,72 @@
-"""Runtime configuration for the harness.
+"""Configurazione di runtime dell'harness.
 
-All values here are *configuration* — knobs someone using the harness
-would adjust without changing behavior code. Deep behavioral constants
-(e.g., BUDGET_HIT_MESSAGE, AGENTS_MD_TEMPLATE) stay in their behavior
-modules, because they're part of what the harness *is*, not values it
-happens to use.
+Qui si trovano solo valori di *configurazione*: le manopole che chi usa
+l'harness può regolare senza modificare il codice. Le costanti che
+definiscono il comportamento (es. BUDGET_HIT_MESSAGE, AGENTS_MD_TEMPLATE)
+restano nei rispettivi moduli, perché fanno parte di ciò che l'harness *è*,
+non dei valori che gli capita di usare.
 
-The model is not set here: it is chosen at startup by
-harness/model_selector.py, using the *_MODEL variables in .env.
+Il modello non si imposta qui: viene scelto all'avvio da
+harness/model_selector.py, tramite le variabili *_MODEL nel file .env.
 """
 
-# -- ReAct loop bounds --
-# Maximum number of tool-call rounds per user turn. When hit, the harness
-# forces the model to summarize what it did and hand control back to the
-# user, instead of letting the loop run indefinitely.
+# -- Limiti del ciclo ReAct --
+# Numero massimo di cicli di chiamate ai tool per ogni turno dell'utente.
+# Raggiunto il limite, l'harness obbliga il modello a riassumere quanto fatto
+# e a restituire il controllo all'utente, invece di proseguire all'infinito.
 STEP_BUDGET: int = 25
 
 
-# -- Tool timeouts (seconds) --
-# Per-command execution timeouts. Longer for bash (covers real work like
-# installs) than for git (should always be fast on a local repo).
+# -- Timeout dei tool (in secondi) --
+# Tempo massimo di esecuzione di un singolo comando. È più lungo per bash
+# (che svolge lavoro vero, come eseguire script) che per git (che su un
+# repository locale dovrebbe essere sempre veloce).
 BASH_TIMEOUT: int = 60
 GIT_TIMEOUT: int = 10
 
 
-# -- Bash command policy --
-# Allow-list of permitted commands (matched against the first token of
-# each chain segment). Empty = permissive: any command not on the
-# deny-list is allowed.
+# -- Policy dei comandi Bash --
+# Attenzione: la policy controlla solo la prima parola di ogni segmento di
+# una catena (&&, ||, ;, |). È un filtro, non un confine di sicurezza: con
+# `python` permesso, uno script può comunque cancellare file o avviare altri
+# programmi. L'isolamento vero è dato dal container, ma workspace/ resta
+# modificabile anche sull'host.
+
+# Allow-list: i comandi permessi. Se è vuota, la policy è permissiva: passa
+# tutto ciò che non è nella deny-list.
 ALLOW_LIST: set[str] = {"python", "python3", "ls", "cat"}
 
-# Deny-list of forbidden commands (matched against the first token of
-# each chain segment). Empty = no denials.
-# Precedence: DENY_LIST wins on conflict. If a command is on both lists,
-# it is rejected ("fail closed").
+# Deny-list: i comandi vietati. Se è vuota, non vieta nulla.
+# Ha la precedenza: un comando presente in entrambe le liste viene rifiutato
+# ("fail closed", cioè nel dubbio si blocca).
+# Finché la allow-list non è vuota, tutto ciò che non vi compare è già
+# bloccato: per i comandi qui sotto cambia solo il messaggio di errore.
 DENY_LIST: set[str] = {"pip", "rm", "sudo", "chmod", "chown", "mv", "cp", "kill", "shutdown", "reboot", "dd", "mkfs", "mount", "umount", "iptables", "systemctl", "service", "telinit", "init", "halt", "poweroff"}
+
+
+# -- Configurazione della sandbox --
+# Immagine Docker usata dal tool bash per eseguire i comandi in un container.
+# Ora è attiva python:3.12-slim, l'immagine pubblica ufficiale: contiene
+# Python, ma non Node, git, curl, jq o ripgrep.
+# L'alternativa commentata è l'immagine personalizzata, che li include tutti.
+# Va prima creata da harness/sandbox/Dockerfile:
+#   docker build -f harness/sandbox/Dockerfile -t agent-harness:0.1 .
+SANDBOX_IMAGE: str = "python:3.12-slim"
+# SANDBOX_IMAGE: str = "agent-harness:0.1"
+
+# Percorso in cui il workspace è montato nel container; è la directory di
+# lavoro di tutti i comandi bash. È un bind mount della cartella workspace/
+# dell'host: i file scritti qui compaiono anche sull'host.
+SANDBOX_WORKSPACE_PATH: str = "/workspace"
+
+# Secondi di attesa massima perché il container, una volta creato, raggiunga
+# lo stato "running". Oltre questo limite l'avvio fallisce con un errore
+# esplicito. Il download di un'immagine non ancora presente non rientra in
+# questo tempo: avviene prima, durante la creazione del container.
+SANDBOX_STARTUP_TIMEOUT: int = 30
+
+# Prefisso dei nomi dei container. All'avvio serve a trovare e rimuovere
+# quelli rimasti orfani da sessioni precedenti.
+# Attenzione: vengono rimossi tutti i container con questo prefisso, compresi
+# quelli di un'altra sessione dell'harness ancora attiva.
+SANDBOX_CONTAINER_PREFIX: str = "sandbox-agent-harness-"

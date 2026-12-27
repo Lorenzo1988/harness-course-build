@@ -1,13 +1,26 @@
 """Bash tool: the meta-tool that gives the agent access to the shell.
 """
 
-import os
-import shutil
-import subprocess
-from pathlib import Path
+from typing import TYPE_CHECKING
+
 from harness.config import ALLOW_LIST, BASH_TIMEOUT, DENY_LIST
-from harness.tools.filesystem import WORKSPACE
 from harness.tools.registry import tool
+
+# Type-only import: docker_sandbox imports harness.tools, so importing it
+# at runtime here would create a circular import.
+if TYPE_CHECKING:
+    from harness.sandbox import Sandbox
+
+# Module-level sandbox reference. Set once at startup by agent.py via
+# set_sandbox(). The bash tool reads this at call time.
+_sandbox: "Sandbox | None" = None
+
+
+def set_sandbox(sb: "Sandbox") -> None:
+    """Called by agent.py at startup to wire the sandbox into this module."""
+    global _sandbox
+    _sandbox = sb
+
 
 # Characters that separate chained commands in bash. We check the first
 # token of every segment, so `pip install foo && rm -rf /` gets both
@@ -106,37 +119,26 @@ def bash(command: str) -> str:
     is returned instead of executing it.
     """
 
-    # Policy check before touching subprocess. Fast rejection —
-    # no shell invoked, no side effects, just the error string returned
+    # Policy check before touching the sandbox. Fast rejection —
+    # no container work, no side effects, just the error string returned
     # to the model so it can construct a different command.
     policy_error = _check_policy(command)
     if policy_error:
         return policy_error
 
-    if os.name == "nt":
-        # The bash.exe on PATH can be the WSL launcher. Prefer Git Bash.
-        git = shutil.which("git.exe")
-        executable = Path(git).parent.parent / "bin" / "bash.exe" if git else None
-        if not executable or not executable.is_file():
-            return "[bash error] Git Bash unavailable. Install Git for Windows and add Git to PATH."
-    else:
-        executable = "bash"
-
-    try:
-        # Step 1: run the command with the workspace as the working directory.
-        result = subprocess.run(
-            [executable, "-c", command],
-            cwd=WORKSPACE,
-            capture_output=True,
-            text=True,
-            timeout=BASH_TIMEOUT,
-            check=False,  # non-zero exits are surfaced as text, not raised
+    # Fail loudly if the sandbox wasn't wired up by agent.py.
+    if _sandbox is None:
+        return (
+            "[bash error] Sandbox not initialized. This is a harness bug; "
+            "agent.py should have called set_sandbox() at startup."
         )
-    except FileNotFoundError as exc:
-        return f"[bash error] {exc}"
-    except subprocess.TimeoutExpired:
-        # Step 2a: on timeout, tell the model explicitly what happened and
-        # what its next move should be.
+
+    # Step 1: run the command inside the container.
+    exit_code, stdout, stderr = _sandbox.execute(command)
+
+    # Step 2a: the container's `timeout` utility exits with 124 when it kills
+    # a command. Tell the model what happened and what its next move should be.
+    if exit_code == 124:
         return (
             f"[bash timeout after {BASH_TIMEOUT}s] Command was killed. "
             f"If this was expected to take longer, consider running it "
@@ -144,11 +146,11 @@ def bash(command: str) -> str:
         )
 
     # Step 2b: assemble the output the model will see.
-    output = _combine_output(result.stdout, result.stderr) or "(no output)"
+    output = _combine_output(stdout, stderr) or "(no output)"
 
     # Step 3: prepend a failure marker on non-zero exit, so the model
     # can see success/failure at a glance without parsing exit codes.
-    if result.returncode != 0:
-        return f"[bash exit {result.returncode}] {output}"
+    if exit_code != 0:
+        return f"[bash exit {exit_code}] {output}"
 
     return output

@@ -16,6 +16,20 @@ def response(text=None, command=None):
 
 
 class AgentTest(unittest.TestCase):
+    def setUp(self):
+        # Replace the Docker sandbox so the tests don't need a daemon.
+        for name in ("Sandbox", "set_sandbox"):
+            patcher = patch.object(agent, name)
+            setattr(self, name, patcher.start())
+            self.addCleanup(patcher.stop)
+
+    def tearDown(self):
+        # Every run, including failing ones, must start and stop the sandbox.
+        sandbox = self.Sandbox.return_value
+        sandbox.start.assert_called_once_with()
+        self.set_sandbox.assert_called_once_with(sandbox)
+        sandbox.stop.assert_called_once_with()
+
     def test_budget_summary_and_next_turn(self):
         client = Mock()
         create = client.chat.completions.create

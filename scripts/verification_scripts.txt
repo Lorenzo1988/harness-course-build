@@ -1,0 +1,7 @@
+# Harness Config Lesson:
+
+- Verify config
+python -c "from harness import config; print(config.STEP_BUDGET, config.BASH_TIMEOUT, config.GIT_TIMEOUT)"
+
+- Verify system prompt
+python -c "from pathlib import Path; p = Path('harness/prompts/system.txt'); print(p.exists(), len(p.read_text(encoding='utf-8')))"

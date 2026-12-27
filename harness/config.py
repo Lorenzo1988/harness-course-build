@@ -35,23 +35,34 @@ GIT_TIMEOUT: int = 10
 # Allow-list: i comandi permessi. Se è vuota, la policy è permissiva: passa
 # tutto ciò che non è nella deny-list.
 #ALLOW_LIST: set[str] = {"python", "python3", "ls", "cat","hostname"}
-ALLOW_LIST: set[str] = set()
+ALLOW_LIST: set[str] = {
+    # Interpreti e gestori di pacchetti
+    "python", "python3", "pip", "pip3",
+    # Ispezione di base dei file
+    "ls", "cat", "wc", "grep", "find", "head", "tail",
+    # Strumenti di rete (l'agente può voler prima sondare l'URL)
+    "curl",
+    # Informazioni di sistema
+    "which", "echo", "pwd",
+    # Git: l'agente dovrebbe comunque preferire i tool git_*
+    "git",
+}
 
 # Deny-list: i comandi vietati. Se è vuota, non vieta nulla.
 # Ha la precedenza: un comando presente in entrambe le liste viene rifiutato
 # ("fail closed", cioè nel dubbio si blocca).
 # Finché la allow-list non è vuota, tutto ciò che non vi compare è già
 # bloccato: per i comandi qui sotto cambia solo il messaggio di errore.
-DENY_LIST: set[str] = {"pip", "rm", "sudo", "chmod", "chown", "mv", "cp", "kill", "shutdown", "reboot", "dd", "mkfs", "mount", "umount", "iptables", "systemctl", "service", "telinit", "init", "halt", "poweroff"}
+DENY_LIST: set[str] = {"rm", "sudo", "chmod", "chown", "mv", "cp", "kill", "shutdown", "reboot", "dd", "mkfs", "mount", "umount", "iptables", "systemctl", "service", "telinit", "init", "halt", "poweroff"}
 
 
 # -- Configurazione della sandbox --
 # Immagine Docker usata dal tool bash per eseguire i comandi in un container.
-# Ora è attiva python:3.12-slim, l'immagine pubblica ufficiale: contiene
-# Python, ma non Node, git, curl, jq o ripgrep.
-# L'alternativa commentata è l'immagine personalizzata, che li include tutti.
-# Va prima creata da harness/sandbox/Dockerfile:
-#   docker build -f harness/sandbox/Dockerfile -t agent-harness:0.1 .
+# Ora è attiva l'immagine personalizzata, che include Python, Node, git, curl,
+# jq e ripgrep. Va prima creata da harness/sandbox/Dockerfile:
+#   docker build -f harness/sandbox/Dockerfile -t lor-agent-harness:0.1 .
+# L'alternativa commentata è python:3.12-slim, l'immagine pubblica ufficiale:
+# contiene Python, ma non gli altri strumenti.
 #SANDBOX_IMAGE: str = "python:3.12-slim"
 SANDBOX_IMAGE: str = "lor-agent-harness:0.1"
 

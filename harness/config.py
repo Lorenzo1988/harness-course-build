@@ -34,7 +34,8 @@ GIT_TIMEOUT: int = 10
 
 # Allow-list: i comandi permessi. Se è vuota, la policy è permissiva: passa
 # tutto ciò che non è nella deny-list.
-ALLOW_LIST: set[str] = {"python", "python3", "ls", "cat","hostname"}
+#ALLOW_LIST: set[str] = {"python", "python3", "ls", "cat","hostname"}
+ALLOW_LIST: set[str] = set()
 
 # Deny-list: i comandi vietati. Se è vuota, non vieta nulla.
 # Ha la precedenza: un comando presente in entrambe le liste viene rifiutato

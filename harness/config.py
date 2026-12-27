@@ -52,8 +52,8 @@ DENY_LIST: set[str] = {"pip", "rm", "sudo", "chmod", "chown", "mv", "cp", "kill"
 # L'alternativa commentata è l'immagine personalizzata, che li include tutti.
 # Va prima creata da harness/sandbox/Dockerfile:
 #   docker build -f harness/sandbox/Dockerfile -t agent-harness:0.1 .
-SANDBOX_IMAGE: str = "python:3.12-slim"
-# SANDBOX_IMAGE: str = "agent-harness:0.1"
+#SANDBOX_IMAGE: str = "python:3.12-slim"
+SANDBOX_IMAGE: str = "lor-agent-harness:0.1"
 
 # Percorso in cui il workspace è montato nel container; è la directory di
 # lavoro di tutti i comandi bash. È un bind mount della cartella workspace/

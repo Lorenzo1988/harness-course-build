@@ -1,0 +1,770 @@
+{
+  ".claude/settings.json": {
+    "mtime": 1798412225.4764433,
+    "seen": 1798412491.664688,
+    "ast_hash": "006012ec5a3dce23a1175d927b6408ad",
+    "semantic_hash": "006012ec5a3dce23a1175d927b6408ad"
+  },
+  "harness/__init__.py": {
+    "mtime": 1796494591.2626586,
+    "seen": 1798412491.6646998,
+    "ast_hash": "50ec31c7c77215ab511d53990bf24f55",
+    "semantic_hash": "50ec31c7c77215ab511d53990bf24f55"
+  },
+  "harness/agent.py": {
+    "mtime": 1798732876.7092004,
+    "seen": 1798732969.4749165,
+    "ast_hash": "9d15579c960b5d88fe0128124e27215a",
+    "semantic_hash": ""
+  },
+  "harness/config.py": {
+    "mtime": 1798409198.550259,
+    "seen": 1798412491.664709,
+    "ast_hash": "abe8b9459943fb86b54f1e2c185a0239",
+    "semantic_hash": "abe8b9459943fb86b54f1e2c185a0239"
+  },
+  "harness/memory/__init__.py": {
+    "mtime": 1798732875.3323827,
+    "seen": 1798732969.4749553,
+    "ast_hash": "48edb087f739c497c072bad9bd522396",
+    "semantic_hash": ""
+  },
+  "harness/memory/agents_md.py": {
+    "mtime": 1798732876.7121992,
+    "seen": 1798732969.474968,
+    "ast_hash": "c41c3aa2d12e22a76c2a831a3920ceca",
+    "semantic_hash": ""
+  },
+  "harness/model_selector.py": {
+    "mtime": 1797104457.342155,
+    "seen": 1798412491.6647167,
+    "ast_hash": "991184866f8c078e39b7d080f37273da",
+    "semantic_hash": "991184866f8c078e39b7d080f37273da"
+  },
+  "harness/sandbox/__init__.py": {
+    "mtime": 1798384583.3309383,
+    "seen": 1798412491.6647189,
+    "ast_hash": "cb22950332087ceb0a6b958a1dbcd003",
+    "semantic_hash": "cb22950332087ceb0a6b958a1dbcd003"
+  },
+  "harness/sandbox/docker_sandbox.py": {
+    "mtime": 1798384583.4062161,
+    "seen": 1798412491.664721,
+    "ast_hash": "e43ede2fdd031a2c24a85b2e11dde7aa",
+    "semantic_hash": "e43ede2fdd031a2c24a85b2e11dde7aa"
+  },
+  "harness/tools/__init__.py": {
+    "mtime": 1797792263.4855778,
+    "seen": 1798412491.6647227,
+    "ast_hash": "cb8ac9c9e8fde4c0492e48c7ebef86d4",
+    "semantic_hash": "cb8ac9c9e8fde4c0492e48c7ebef86d4"
+  },
+  "harness/tools/bash.py": {
+    "mtime": 1798384583.5463078,
+    "seen": 1798412491.6647248,
+    "ast_hash": "0aeae8922d532e9f6d3289f079191c6b",
+    "semantic_hash": "0aeae8922d532e9f6d3289f079191c6b"
+  },
+  "harness/tools/filesystem.py": {
+    "mtime": 1798732876.715202,
+    "seen": 1798732969.475034,
+    "ast_hash": "ac9ac1c2ba9b56e5c77388b1e7189b32",
+    "semantic_hash": ""
+  },
+  "harness/tools/git.py": {
+    "mtime": 1798382630.007737,
+    "seen": 1798412491.664729,
+    "ast_hash": "bf7a4968a409fbad5ed59e2ee104396e",
+    "semantic_hash": "bf7a4968a409fbad5ed59e2ee104396e"
+  },
+  "harness/tools/registry.py": {
+    "mtime": 1797103767.0328078,
+    "seen": 1798412491.664731,
+    "ast_hash": "0d8401e0399ee8f77e4216df0c6fff1a",
+    "semantic_hash": "0d8401e0399ee8f77e4216df0c6fff1a"
+  },
+  "next-lesson.ps1": {
+    "mtime": 1797105469.4155138,
+    "seen": 1798412491.664733,
+    "ast_hash": "9c344e7b67fc8bcbbc8baf10a6a7358f",
+    "semantic_hash": "9c344e7b67fc8bcbbc8baf10a6a7358f"
+  },
+  "tests/test_agent.py": {
+    "mtime": 1798732945.769671,
+    "seen": 1798732969.4750917,
+    "ast_hash": "c94e4262c8eedefe95d6bf0f674ebcca",
+    "semantic_hash": ""
+  },
+  "tests/test_bash.py": {
+    "mtime": 1798384583.5598903,
+    "seen": 1798412491.664737,
+    "ast_hash": "161b5ab1b642776b41a8fd9bb4613af2",
+    "semantic_hash": "161b5ab1b642776b41a8fd9bb4613af2"
+  },
+  ".claude/CLAUDE.md": {
+    "mtime": 1798412969.8223987,
+    "seen": 1798732969.475155,
+    "ast_hash": "f60d3ea6906ec8869f6bccb14d3a2822",
+    "semantic_hash": ""
+  },
+  "CLAUDE.md": {
+    "mtime": 1798412225.4724448,
+    "seen": 1798412491.6647408,
+    "ast_hash": "83002ea5db332b40a385c8bc35c52169",
+    "semantic_hash": "83002ea5db332b40a385c8bc35c52169"
+  },
+  "README.md": {
+    "mtime": 1796494591.2513187,
+    "seen": 1798412491.6647427,
+    "ast_hash": "0df9a50a03f345ee6d654554350ac0ef",
+    "semantic_hash": "0df9a50a03f345ee6d654554350ac0ef"
+  },
+  "harness/prompts/system.txt": {
+    "mtime": 1798732945.7685688,
+    "seen": 1798732969.4752233,
+    "ast_hash": "2f4415b847f4aba46e048c6caa9977af",
+    "semantic_hash": ""
+  },
+  "notes/02-04-system-prompts.md": {
+    "mtime": 1797102975.0466647,
+    "seen": 1798412491.664747,
+    "ast_hash": "01e3763284d91ac8a5587725186ddb38",
+    "semantic_hash": "01e3763284d91ac8a5587725186ddb38"
+  },
+  "notes/03-03-git-versioning.md": {
+    "mtime": 1797716710.9635248,
+    "seen": 1798412491.6647496,
+    "ast_hash": "a2a06eca5eed5d43e181164c0f01665c",
+    "semantic_hash": "a2a06eca5eed5d43e181164c0f01665c"
+  },
+  "notes/03-05-multi-session-task.md": {
+    "mtime": 1797716710.9745772,
+    "seen": 1798412491.6647515,
+    "ast_hash": "efbc6c3b580fb20c207a0880c66780cd",
+    "semantic_hash": "efbc6c3b580fb20c207a0880c66780cd"
+  },
+  "notes/04-03-bash-tool.md": {
+    "mtime": 1797792263.4877942,
+    "seen": 1798412491.6647537,
+    "ast_hash": "51b506583cfd45c5058ea853b93c774c",
+    "semantic_hash": "51b506583cfd45c5058ea853b93c774c"
+  },
+  "notes/kimi-option.md": {
+    "mtime": 1796494591.3291345,
+    "seen": 1798412491.6647553,
+    "ast_hash": "e7f7d61ff5261b6866cacf664d6da690",
+    "semantic_hash": "e7f7d61ff5261b6866cacf664d6da690"
+  },
+  "notes/system-prompt.txt": {
+    "mtime": 1797792276.3392627,
+    "seen": 1798412491.664758,
+    "ast_hash": "b1e6712745a63f1d2a5b41ebcb438ea6",
+    "semantic_hash": "b1e6712745a63f1d2a5b41ebcb438ea6"
+  },
+  "requirements-backup.txt": {
+    "mtime": 1798386577.1658008,
+    "seen": 1798412491.66476,
+    "ast_hash": "fb0d619e88ab880257f5c20966d7c7a5",
+    "semantic_hash": "fb0d619e88ab880257f5c20966d7c7a5"
+  },
+  "requirements.txt": {
+    "mtime": 1798384583.5463078,
+    "seen": 1798412491.664762,
+    "ast_hash": "bdcfac30848819a8e017e8029474c974",
+    "semantic_hash": "bdcfac30848819a8e017e8029474c974"
+  },
+  "scripts/verification_scripts.txt": {
+    "mtime": 1798382630.0087378,
+    "seen": 1798412491.6647642,
+    "ast_hash": "18242cb12e0c0949e3e8c7e10052e00e",
+    "semantic_hash": "18242cb12e0c0949e3e8c7e10052e00e"
+  },
+  "trascrizioni/Original/001 - Introduction.txt": {
+    "mtime": 1797791142.7029083,
+    "seen": 1798412491.6647663,
+    "ast_hash": "7e90c94cce427865054c425bd44712c7",
+    "semantic_hash": "7e90c94cce427865054c425bd44712c7"
+  },
+  "trascrizioni/Original/003 - The Raw Model Problem.txt": {
+    "mtime": 1797791144.8389304,
+    "seen": 1798412491.664768,
+    "ast_hash": "889b6068641c7e933dfa8842b1f05a49",
+    "semantic_hash": "889b6068641c7e933dfa8842b1f05a49"
+  },
+  "trascrizioni/Original/004 - Demo - Exposing the Gaps.txt": {
+    "mtime": 1797791156.8017354,
+    "seen": 1798412491.6647701,
+    "ast_hash": "7600a9d97e79a8af2e70e6563d1f4158",
+    "semantic_hash": "7600a9d97e79a8af2e70e6563d1f4158"
+  },
+  "trascrizioni/Original/005 - Defining the Harness - The 6 Core Components.txt": {
+    "mtime": 1797791165.57327,
+    "seen": 1798412491.664772,
+    "ast_hash": "475d3a6e7f0102d82c00575fa52dd53e",
+    "semantic_hash": "475d3a6e7f0102d82c00575fa52dd53e"
+  },
+  "trascrizioni/Original/006 - Harness Component 1 - The Loop Architecture.txt": {
+    "mtime": 1797791176.8646848,
+    "seen": 1798412491.6647747,
+    "ast_hash": "9dd1719754676eb24eba3dc24abe5a09",
+    "semantic_hash": "9dd1719754676eb24eba3dc24abe5a09"
+  },
+  "trascrizioni/Original/007 - Harness Component 2 - The Tools.txt": {
+    "mtime": 1797791187.5941515,
+    "seen": 1798412491.6647782,
+    "ast_hash": "5da7b18878622fbb477de7f174a21db0",
+    "semantic_hash": "5da7b18878622fbb477de7f174a21db0"
+  },
+  "trascrizioni/Original/008 - Harness Component 3 - The Context.txt": {
+    "mtime": 1797791195.2764878,
+    "seen": 1798412491.6647818,
+    "ast_hash": "1a53bdde06250a04397cee19a0562aaf",
+    "semantic_hash": "1a53bdde06250a04397cee19a0562aaf"
+  },
+  "trascrizioni/Original/009 - Harness Component 4 - The Environment.txt": {
+    "mtime": 1797791212.157929,
+    "seen": 1798412491.6647837,
+    "ast_hash": "459642b7820807dfa36661df02316e15",
+    "semantic_hash": "459642b7820807dfa36661df02316e15"
+  },
+  "trascrizioni/Original/010 - Harness Component 5 - The Memory.txt": {
+    "mtime": 1797791223.2263775,
+    "seen": 1798412491.6647854,
+    "ast_hash": "85fe34228daae0e604ae2245103eecfa",
+    "semantic_hash": "85fe34228daae0e604ae2245103eecfa"
+  },
+  "trascrizioni/Original/011 - Harness Component 6 - The Observability.txt": {
+    "mtime": 1797791239.7730477,
+    "seen": 1798412491.6647873,
+    "ast_hash": "99e3d8ca4a679e8ed389c222e5340321",
+    "semantic_hash": "99e3d8ca4a679e8ed389c222e5340321"
+  },
+  "trascrizioni/Original/012 - How Every Harness Component Connects Together.txt": {
+    "mtime": 1797791249.878654,
+    "seen": 1798412491.664789,
+    "ast_hash": "92050b7a92beec4fcde63d4849b2d2aa",
+    "semantic_hash": "92050b7a92beec4fcde63d4849b2d2aa"
+  },
+  "trascrizioni/Original/013 - Decomposing a Real-World Harness - Claude Code.txt": {
+    "mtime": 1797791257.3562915,
+    "seen": 1798412491.664791,
+    "ast_hash": "9ae8bc4a6b39bc5d74e3d038486ea395",
+    "semantic_hash": "9ae8bc4a6b39bc5d74e3d038486ea395"
+  },
+  "trascrizioni/Original/014 - Harness Project Setup.txt": {
+    "mtime": 1797791266.622782,
+    "seen": 1798412491.664793,
+    "ast_hash": "1330d981ca5df66181dc746be0baeac1",
+    "semantic_hash": "1330d981ca5df66181dc746be0baeac1"
+  },
+  "trascrizioni/Original/015 - Writing the Bare Conversation Loop.txt": {
+    "mtime": 1797791282.8982086,
+    "seen": 1798412491.6647959,
+    "ast_hash": "17f8674846ba8fb9eefbbd99f07ecafc",
+    "semantic_hash": "17f8674846ba8fb9eefbbd99f07ecafc"
+  },
+  "trascrizioni/Original/016 - Using Kimi Models - A Powerful Cheaper Alternative.txt": {
+    "mtime": 1797791297.4219434,
+    "seen": 1798412491.664798,
+    "ast_hash": "7262b76556592f5115ff68963600514a",
+    "semantic_hash": "7262b76556592f5115ff68963600514a"
+  },
+  "trascrizioni/Original/017 - System Prompt as a First Harness Primitive.txt": {
+    "mtime": 1797791304.790991,
+    "seen": 1798412491.6647997,
+    "ast_hash": "bec957776abb8b3067436b5719d03dfa",
+    "semantic_hash": "bec957776abb8b3067436b5719d03dfa"
+  },
+  "trascrizioni/Original/018 - What's Missing - Mapping the Gaps.txt": {
+    "mtime": 1797791329.148524,
+    "seen": 1798412491.6648016,
+    "ast_hash": "ffb2531a360ac54fb771f34a0c9a1c08",
+    "semantic_hash": "ffb2531a360ac54fb771f34a0c9a1c08"
+  },
+  "trascrizioni/Original/019 - Why we need a File System first.txt": {
+    "mtime": 1797791343.2103724,
+    "seen": 1798412491.6648035,
+    "ast_hash": "27783030b78e4996ae3d96ac31caa654",
+    "semantic_hash": "27783030b78e4996ae3d96ac31caa654"
+  },
+  "trascrizioni/Original/020 - Building the File System Abstraction.txt": {
+    "mtime": 1797791353.5098305,
+    "seen": 1798412491.6648054,
+    "ast_hash": "4569411ac8b6742dda04828f80e63b4c",
+    "semantic_hash": "4569411ac8b6742dda04828f80e63b4c"
+  },
+  "trascrizioni/Original/021 - Adding Git Support for Versioning.txt": {
+    "mtime": 1797791379.5116403,
+    "seen": 1798412491.6648073,
+    "ast_hash": "37c03617cda00abb01c77f185131f445",
+    "semantic_hash": "37c03617cda00abb01c77f185131f445"
+  },
+  "trascrizioni/Original/022 - Injecting Durable Memory at Session Start with AGENTS.md.txt": {
+    "mtime": 1797791399.6584191,
+    "seen": 1798412491.6648095,
+    "ast_hash": "7c7ebb544187515b1a4f88b3bba97450",
+    "semantic_hash": "7c7ebb544187515b1a4f88b3bba97450"
+  },
+  "trascrizioni/Original/023 - Hands-On Task Multi-step Research and Report.txt": {
+    "mtime": 1797791414.4256697,
+    "seen": 1798412491.6648116,
+    "ast_hash": "5cbf27415566f9a02c7ac98fc724dec0",
+    "semantic_hash": "5cbf27415566f9a02c7ac98fc724dec0"
+  },
+  "trascrizioni/Original/024 - The Problem with Pre-Designed Tools.txt": {
+    "mtime": 1797791426.687569,
+    "seen": 1798412491.6648133,
+    "ast_hash": "2abd7c7f83ccef6467fc06948fd62a21",
+    "semantic_hash": "2abd7c7f83ccef6467fc06948fd62a21"
+  },
+  "trascrizioni/Original/025 - Code As A Meta-Tool.txt": {
+    "mtime": 1797791434.9898918,
+    "seen": 1798412491.6648152,
+    "ast_hash": "c62cb60f0ce941066181053b463435ed",
+    "semantic_hash": "c62cb60f0ce941066181053b463435ed"
+  },
+  "trascrizioni/Original/026 - Building the bash Tool.txt": {
+    "mtime": 1797791453.6564248,
+    "seen": 1798412491.6648169,
+    "ast_hash": "3ccfefeb7192e7a846c622591f2a79c2",
+    "semantic_hash": "3ccfefeb7192e7a846c622591f2a79c2"
+  },
+  "trascrizioni/Original/027 - Building the ReAct Loop.txt": {
+    "mtime": 1797791468.2485147,
+    "seen": 1798412491.6648185,
+    "ast_hash": "f4cde971d6a6a50b069c141cefa0f2ab",
+    "semantic_hash": "f4cde971d6a6a50b069c141cefa0f2ab"
+  },
+  "trascrizioni/Original/028 - Security at the Code Layer Allow-List and Deny-List.txt": {
+    "mtime": 1797791488.2085443,
+    "seen": 1798412491.6648204,
+    "ast_hash": "3b304b64850d825055d24d324ca30d10",
+    "semantic_hash": "3b304b64850d825055d24d324ca30d10"
+  },
+  "trascrizioni/Original/029 - Hands-On Task Simple Data Project with Python.txt": {
+    "mtime": 1797791499.3774147,
+    "seen": 1798412491.6648223,
+    "ast_hash": "4c44a0ea0973055f32b407554c57d4af",
+    "semantic_hash": "4c44a0ea0973055f32b407554c57d4af"
+  },
+  "trascrizioni/Original/030 - Why Local Execution is a Product Anti-Pattern.txt": {
+    "mtime": 1797791508.3078413,
+    "seen": 1798412491.6648242,
+    "ast_hash": "a0b1042b817585da9aef68c48aeb3c3b",
+    "semantic_hash": "a0b1042b817585da9aef68c48aeb3c3b"
+  },
+  "trascrizioni/Original/031 - Extracting Configuration and System Prompt.txt": {
+    "mtime": 1797791521.4251897,
+    "seen": 1798412491.6648262,
+    "ast_hash": "1fa4bf052b178e0f7a937bb7d8b8cd50",
+    "semantic_hash": "1fa4bf052b178e0f7a937bb7d8b8cd50"
+  },
+  "trascrizioni/Original/032 - Containerised Execution with Docker \u2014 Building and Running the Sandbox.txt": {
+    "mtime": 1797791532.0227025,
+    "seen": 1798412491.6648304,
+    "ast_hash": "eb69ddf32e5034746350b1096ee48bcc",
+    "semantic_hash": "eb69ddf32e5034746350b1096ee48bcc"
+  },
+  "trascrizioni/Original/033 - Configuring the Environment \u2014 Runtimes, CLIs, and Nodejs in the Dockerfile.txt": {
+    "mtime": 1797791565.6365986,
+    "seen": 1798412491.6648333,
+    "ast_hash": "412be3ec312fcada67adc93b13e13159",
+    "semantic_hash": "412be3ec312fcada67adc93b13e13159"
+  },
+  "trascrizioni/Original/034 - Hands-On Task - Building a Web Scraper.txt": {
+    "mtime": 1797791576.4263003,
+    "seen": 1798412491.6648352,
+    "ast_hash": "b1b47ac57c56464ee2d61706e30a11e4",
+    "semantic_hash": "b1b47ac57c56464ee2d61706e30a11e4"
+  },
+  "trascrizioni/Original/035 - The Knowledge Gap Problem.txt": {
+    "mtime": 1797791585.6023326,
+    "seen": 1798412491.6648371,
+    "ast_hash": "cb0408a85d787bdd325adedd075d9d99",
+    "semantic_hash": "cb0408a85d787bdd325adedd075d9d99"
+  },
+  "trascrizioni/Original/036 - Formalising the AGENTS.md - Categories, write triggers, and session loading.txt": {
+    "mtime": 1797791599.6688545,
+    "seen": 1798412491.6648393,
+    "ast_hash": "2033d80b0d14f96817fe3128bc4b68db",
+    "semantic_hash": "2033d80b0d14f96817fe3128bc4b68db"
+  },
+  "trascrizioni/Original/037 - Web Search - Giving the Harness access to post-training information.txt": {
+    "mtime": 1797791631.1668205,
+    "seen": 1798412491.664841,
+    "ast_hash": "947d800ff4e4f4229a654128c7a40065",
+    "semantic_hash": "947d800ff4e4f4229a654128c7a40065"
+  },
+  "trascrizioni/Original/038 - RAG Integration - Vector-indexed memory for longer projects.txt": {
+    "mtime": 1797791650.9076512,
+    "seen": 1798412491.6648428,
+    "ast_hash": "d35c2ba0315e192d696d7e0c8363a862",
+    "semantic_hash": "d35c2ba0315e192d696d7e0c8363a862"
+  },
+  "trascrizioni/Original/039 - Hands-On Task Kafka Migration Plan.txt": {
+    "mtime": 1797791684.802994,
+    "seen": 1798412491.6648445,
+    "ast_hash": "1e49619c6141d4f0ebc38ac5e3bcbfb6",
+    "semantic_hash": "1e49619c6141d4f0ebc38ac5e3bcbfb6"
+  },
+  "trascrizioni/Original/040 - What is Context Rot - How a filling context window degrades model performance.txt": {
+    "mtime": 1797791692.9086187,
+    "seen": 1798412491.6648462,
+    "ast_hash": "96f4881c2d0a675d1a97ce5e6ee70065",
+    "semantic_hash": "96f4881c2d0a675d1a97ce5e6ee70065"
+  },
+  "trascrizioni/Original/041 - Implementing Compaction - Detecting thresholds & summarising into fresh context.txt": {
+    "mtime": 1797791710.721877,
+    "seen": 1798412491.6648479,
+    "ast_hash": "f8e03c0cc81ef559cd019b7fc6b3ad82",
+    "semantic_hash": "f8e03c0cc81ef559cd019b7fc6b3ad82"
+  },
+  "trascrizioni/Original/042 - Tool Call Offloading - Keeping large outputs out of context without losing them.txt": {
+    "mtime": 1797791754.8364356,
+    "seen": 1798412491.6648498,
+    "ast_hash": "0a0495057a2cf24f92db094eb0498710",
+    "semantic_hash": "0a0495057a2cf24f92db094eb0498710"
+  },
+  "trascrizioni/Original/044 - The Long-Horizon Challenge.txt": {
+    "mtime": 1797791785.5348845,
+    "seen": 1798412491.6648517,
+    "ast_hash": "1c25007376999e5ea1e62dd1811a427c",
+    "semantic_hash": "1c25007376999e5ea1e62dd1811a427c"
+  },
+  "trascrizioni/Original/045 - Planning Support - The plan.md pattern and how the harness reinforces it.txt": {
+    "mtime": 1797791797.6394975,
+    "seen": 1798412491.6648536,
+    "ast_hash": "55e04f4f04b61665a8df133a8863cebc",
+    "semantic_hash": "55e04f4f04b61665a8df133a8863cebc"
+  },
+  "trascrizioni/Original/046 - The Ralph Loop - Intercepting early stops and forcing continuation.txt": {
+    "mtime": 1797791817.2406764,
+    "seen": 1798412491.6648552,
+    "ast_hash": "a63c801c1de038b108095d922209d33e",
+    "semantic_hash": "a63c801c1de038b108095d922209d33e"
+  },
+  "trascrizioni/Original/047 - Subagent Spawning - Delegating subtasks with isolated context.txt": {
+    "mtime": 1797791846.2113793,
+    "seen": 1798412491.664857,
+    "ast_hash": "c28c04a0736cdec20235b2e3b296e2da",
+    "semantic_hash": "c28c04a0736cdec20235b2e3b296e2da"
+  },
+  "trascrizioni/Original/049 - Why Observability is a Harness Responsibility.txt": {
+    "mtime": 1797791871.406425,
+    "seen": 1798412491.664859,
+    "ast_hash": "d09bf6c73cad7c6c07689c5c6e7d075f",
+    "semantic_hash": "d09bf6c73cad7c6c07689c5c6e7d075f"
+  },
+  "trascrizioni/Original/050 - Tracing with LangSmith.txt": {
+    "mtime": 1797791889.3142323,
+    "seen": 1798412491.664861,
+    "ast_hash": "51ce913ec934b48e37926bb97b4c93ee",
+    "semantic_hash": "51ce913ec934b48e37926bb97b4c93ee"
+  },
+  "trascrizioni/Original/051 - Reading Traces from Harness Operations.txt": {
+    "mtime": 1797791902.891075,
+    "seen": 1798412491.6648633,
+    "ast_hash": "2d5bddc3106f718f99802a890a76ce57",
+    "semantic_hash": "2d5bddc3106f718f99802a890a76ce57"
+  },
+  "trascrizioni/it/001 - Introduction.txt": {
+    "mtime": 1797791144.799146,
+    "seen": 1798412491.664865,
+    "ast_hash": "ed546e2b72aefdebccf5ec92f1918bad",
+    "semantic_hash": "ed546e2b72aefdebccf5ec92f1918bad"
+  },
+  "trascrizioni/it/003 - The Raw Model Problem.txt": {
+    "mtime": 1797791156.6717057,
+    "seen": 1798412491.6648674,
+    "ast_hash": "6e13dd95877d8b90b3ed5a08f24b88c2",
+    "semantic_hash": "6e13dd95877d8b90b3ed5a08f24b88c2"
+  },
+  "trascrizioni/it/004 - Demo - Exposing the Gaps.txt": {
+    "mtime": 1797791165.5297606,
+    "seen": 1798412491.6648693,
+    "ast_hash": "64abc8b390f1123117b2b774bda4f33b",
+    "semantic_hash": "64abc8b390f1123117b2b774bda4f33b"
+  },
+  "trascrizioni/it/005 - Defining the Harness - The 6 Core Components.txt": {
+    "mtime": 1797791176.806702,
+    "seen": 1798412491.6648712,
+    "ast_hash": "dd0417bee134c5d7e55fe766aa6e46ba",
+    "semantic_hash": "dd0417bee134c5d7e55fe766aa6e46ba"
+  },
+  "trascrizioni/it/006 - Harness Component 1 - The Loop Architecture.txt": {
+    "mtime": 1797791187.54363,
+    "seen": 1798412491.664873,
+    "ast_hash": "1f7c9716de2525699ad3c73f562855d5",
+    "semantic_hash": "1f7c9716de2525699ad3c73f562855d5"
+  },
+  "trascrizioni/it/007 - Harness Component 2 - The Tools.txt": {
+    "mtime": 1797791195.1464076,
+    "seen": 1798412491.664875,
+    "ast_hash": "d1f4365035d442a8608e583553f4a118",
+    "semantic_hash": "d1f4365035d442a8608e583553f4a118"
+  },
+  "trascrizioni/it/008 - Harness Component 3 - The Context.txt": {
+    "mtime": 1797791212.053823,
+    "seen": 1798412491.664877,
+    "ast_hash": "bdc01e1341935b95de65fd12fdd8a9f9",
+    "semantic_hash": "bdc01e1341935b95de65fd12fdd8a9f9"
+  },
+  "trascrizioni/it/009 - Harness Component 4 - The Environment.txt": {
+    "mtime": 1797791223.135749,
+    "seen": 1798412491.6648788,
+    "ast_hash": "5ee95b725e5d319de305dfe8dc5ce713",
+    "semantic_hash": "5ee95b725e5d319de305dfe8dc5ce713"
+  },
+  "trascrizioni/it/010 - Harness Component 5 - The Memory.txt": {
+    "mtime": 1797791239.660773,
+    "seen": 1798412491.6648824,
+    "ast_hash": "3159b0bc0f7fa17dafdc8a3000ee3106",
+    "semantic_hash": "3159b0bc0f7fa17dafdc8a3000ee3106"
+  },
+  "trascrizioni/it/011 - Harness Component 6 - The Observability.txt": {
+    "mtime": 1797791249.8153045,
+    "seen": 1798412491.6648848,
+    "ast_hash": "e15259ec8d1f9aab29a5fac8383783e0",
+    "semantic_hash": "e15259ec8d1f9aab29a5fac8383783e0"
+  },
+  "trascrizioni/it/012 - How Every Harness Component Connects Together.txt": {
+    "mtime": 1797791257.3002937,
+    "seen": 1798412491.6648867,
+    "ast_hash": "058f632f4d08b98d4a4c8ea15421db22",
+    "semantic_hash": "058f632f4d08b98d4a4c8ea15421db22"
+  },
+  "trascrizioni/it/013 - Decomposing a Real-World Harness - Claude Code.txt": {
+    "mtime": 1797791266.5726275,
+    "seen": 1798412491.6648886,
+    "ast_hash": "b067ca5131b8ef15ef95160d0056345c",
+    "semantic_hash": "b067ca5131b8ef15ef95160d0056345c"
+  },
+  "trascrizioni/it/014 - Harness Project Setup.txt": {
+    "mtime": 1797791282.7965472,
+    "seen": 1798412491.6648905,
+    "ast_hash": "1fc25706e1ce48ff4e34f4e8cb28f7c3",
+    "semantic_hash": "1fc25706e1ce48ff4e34f4e8cb28f7c3"
+  },
+  "trascrizioni/it/015 - Writing the Bare Conversation Loop.txt": {
+    "mtime": 1797791297.36546,
+    "seen": 1798412491.6648927,
+    "ast_hash": "0205bfbcbd312b5618a4420b9baa8a4d",
+    "semantic_hash": "0205bfbcbd312b5618a4420b9baa8a4d"
+  },
+  "trascrizioni/it/016 - Using Kimi Models - A Powerful Cheaper Alternative.txt": {
+    "mtime": 1797791304.7433221,
+    "seen": 1798412491.664894,
+    "ast_hash": "31d90c8b50dd505b77f2aa5162960b2a",
+    "semantic_hash": "31d90c8b50dd505b77f2aa5162960b2a"
+  },
+  "trascrizioni/it/017 - System Prompt as a First Harness Primitive.txt": {
+    "mtime": 1797791329.0543401,
+    "seen": 1798412491.6648962,
+    "ast_hash": "dc30f06764efcb775c4f659befb18cd6",
+    "semantic_hash": "dc30f06764efcb775c4f659befb18cd6"
+  },
+  "trascrizioni/it/018 - What's Missing - Mapping the Gaps.txt": {
+    "mtime": 1797791343.0500624,
+    "seen": 1798412491.6648977,
+    "ast_hash": "7519e66727110820b94450b2c8be63a7",
+    "semantic_hash": "7519e66727110820b94450b2c8be63a7"
+  },
+  "trascrizioni/it/019 - Why we need a File System first.txt": {
+    "mtime": 1797791353.4297779,
+    "seen": 1798412491.6648996,
+    "ast_hash": "1adf185e108ad316fc14b88dbc10aef4",
+    "semantic_hash": "1adf185e108ad316fc14b88dbc10aef4"
+  },
+  "trascrizioni/it/020 - Building the File System Abstraction.txt": {
+    "mtime": 1797791379.3681622,
+    "seen": 1798412491.6649015,
+    "ast_hash": "c7134b106dfd645f2bed60c8d034467e",
+    "semantic_hash": "c7134b106dfd645f2bed60c8d034467e"
+  },
+  "trascrizioni/it/021 - Adding Git Support for Versioning.txt": {
+    "mtime": 1797791399.6087332,
+    "seen": 1798412491.6649034,
+    "ast_hash": "e994b6540dbc2089555051a0ae01862b",
+    "semantic_hash": "e994b6540dbc2089555051a0ae01862b"
+  },
+  "trascrizioni/it/022 - Injecting Durable Memory at Session Start with AGENTS.md.txt": {
+    "mtime": 1797791414.3413925,
+    "seen": 1798412491.6649055,
+    "ast_hash": "9b7dd4aff9b00f57f90db2a9ab1da4c7",
+    "semantic_hash": "9b7dd4aff9b00f57f90db2a9ab1da4c7"
+  },
+  "trascrizioni/it/023 - Hands-On Task Multi-step Research and Report.txt": {
+    "mtime": 1797791426.6192799,
+    "seen": 1798412491.6649072,
+    "ast_hash": "5f244eccc1ea4eab4ceb009fa44e5c3c",
+    "semantic_hash": "5f244eccc1ea4eab4ceb009fa44e5c3c"
+  },
+  "trascrizioni/it/024 - The Problem with Pre-Designed Tools.txt": {
+    "mtime": 1797791434.9220073,
+    "seen": 1798412491.6649091,
+    "ast_hash": "6431bc7e8556194e8c1b666c1e4c1135",
+    "semantic_hash": "6431bc7e8556194e8c1b666c1e4c1135"
+  },
+  "trascrizioni/it/025 - Code As A Meta-Tool.txt": {
+    "mtime": 1797791453.5732615,
+    "seen": 1798412491.6649106,
+    "ast_hash": "3c9c2a8ef95ce4dfbc6f4a8fd21ad315",
+    "semantic_hash": "3c9c2a8ef95ce4dfbc6f4a8fd21ad315"
+  },
+  "trascrizioni/it/026 - Building the bash Tool.txt": {
+    "mtime": 1797791468.1863391,
+    "seen": 1798412491.6649125,
+    "ast_hash": "ea3fb5f3d3dd52efa672bc4867ce9484",
+    "semantic_hash": "ea3fb5f3d3dd52efa672bc4867ce9484"
+  },
+  "trascrizioni/it/027 - Building the ReAct Loop.txt": {
+    "mtime": 1797887912.5104654,
+    "seen": 1798412491.6649144,
+    "ast_hash": "f35e4f22bc2414141e7f9cf0bfbf775f",
+    "semantic_hash": "f35e4f22bc2414141e7f9cf0bfbf775f"
+  },
+  "trascrizioni/it/028 - Security at the Code Layer Allow-List and Deny-List.txt": {
+    "mtime": 1797791499.2785578,
+    "seen": 1798412491.6649165,
+    "ast_hash": "281fb5b51ff5835c27e0dbcb27fcd5af",
+    "semantic_hash": "281fb5b51ff5835c27e0dbcb27fcd5af"
+  },
+  "trascrizioni/it/029 - Hands-On Task Simple Data Project with Python.txt": {
+    "mtime": 1797791508.227318,
+    "seen": 1798412491.6649182,
+    "ast_hash": "8df8589df27a150db1283d238d2b8f77",
+    "semantic_hash": "8df8589df27a150db1283d238d2b8f77"
+  },
+  "trascrizioni/it/030 - Why Local Execution is a Product Anti-Pattern.txt": {
+    "mtime": 1797791521.263451,
+    "seen": 1798412491.66492,
+    "ast_hash": "9ab5766311339bf8d646609d1c6bd116",
+    "semantic_hash": "9ab5766311339bf8d646609d1c6bd116"
+  },
+  "trascrizioni/it/031 - Extracting Configuration and System Prompt.txt": {
+    "mtime": 1797791531.8601341,
+    "seen": 1798412491.664922,
+    "ast_hash": "65d899aaa1bde1eba9731a7a68c99fb9",
+    "semantic_hash": "65d899aaa1bde1eba9731a7a68c99fb9"
+  },
+  "trascrizioni/it/032 - Containerised Execution with Docker \u2014 Building and Running the Sandbox.txt": {
+    "mtime": 1797791565.5018141,
+    "seen": 1798412491.6649249,
+    "ast_hash": "bec30a537533ec8ddba39ebd5c557eac",
+    "semantic_hash": "bec30a537533ec8ddba39ebd5c557eac"
+  },
+  "trascrizioni/it/033 - Configuring the Environment \u2014 Runtimes, CLIs, and Nodejs in the Dockerfile.txt": {
+    "mtime": 1797791576.2961948,
+    "seen": 1798412491.6649277,
+    "ast_hash": "0cb9f831755964300180b2288ac3215e",
+    "semantic_hash": "0cb9f831755964300180b2288ac3215e"
+  },
+  "trascrizioni/it/034 - Hands-On Task - Building a Web Scraper.txt": {
+    "mtime": 1797791585.4776168,
+    "seen": 1798412491.6649296,
+    "ast_hash": "76e2777590a8cbac2111ecb439ea17bc",
+    "semantic_hash": "76e2777590a8cbac2111ecb439ea17bc"
+  },
+  "trascrizioni/it/035 - The Knowledge Gap Problem.txt": {
+    "mtime": 1797791599.6007905,
+    "seen": 1798412491.6649313,
+    "ast_hash": "725ca6713ecc89919baa0a3de009c2af",
+    "semantic_hash": "725ca6713ecc89919baa0a3de009c2af"
+  },
+  "trascrizioni/it/036 - Formalising the AGENTS.md - Categories, write triggers, and session loading.txt": {
+    "mtime": 1797791631.1170459,
+    "seen": 1798412491.6649332,
+    "ast_hash": "e9d68ef8295d0b7650681a3ce8bc3295",
+    "semantic_hash": "e9d68ef8295d0b7650681a3ce8bc3295"
+  },
+  "trascrizioni/it/037 - Web Search - Giving the Harness access to post-training information.txt": {
+    "mtime": 1797791650.7615948,
+    "seen": 1798412491.6649349,
+    "ast_hash": "0f49b01eda4375c9c2e826f2e28e9a34",
+    "semantic_hash": "0f49b01eda4375c9c2e826f2e28e9a34"
+  },
+  "trascrizioni/it/038 - RAG Integration - Vector-indexed memory for longer projects.txt": {
+    "mtime": 1797791684.7333336,
+    "seen": 1798412491.6649368,
+    "ast_hash": "5d32a18b675d5305054204ac62c9f9fe",
+    "semantic_hash": "5d32a18b675d5305054204ac62c9f9fe"
+  },
+  "trascrizioni/it/039 - Hands-On Task Kafka Migration Plan.txt": {
+    "mtime": 1797791692.8614194,
+    "seen": 1798412491.6649384,
+    "ast_hash": "82f89705810ffb63186f81cbf19407c1",
+    "semantic_hash": "82f89705810ffb63186f81cbf19407c1"
+  },
+  "trascrizioni/it/040 - What is Context Rot - How a filling context window degrades model performance.txt": {
+    "mtime": 1797791710.5578158,
+    "seen": 1798412491.6649404,
+    "ast_hash": "d5f0bf66a0c47ff48f133f18768447e0",
+    "semantic_hash": "d5f0bf66a0c47ff48f133f18768447e0"
+  },
+  "trascrizioni/it/041 - Implementing Compaction - Detecting thresholds & summarising into fresh context.txt": {
+    "mtime": 1797791754.7635987,
+    "seen": 1798412491.664942,
+    "ast_hash": "536f2993f2357e1108cc22e071c22b76",
+    "semantic_hash": "536f2993f2357e1108cc22e071c22b76"
+  },
+  "trascrizioni/it/042 - Tool Call Offloading - Keeping large outputs out of context without losing them.txt": {
+    "mtime": 1797791784.619697,
+    "seen": 1798412491.6649442,
+    "ast_hash": "04753398635cfd0cafc51d6be40299da",
+    "semantic_hash": "04753398635cfd0cafc51d6be40299da"
+  },
+  "trascrizioni/it/044 - The Long-Horizon Challenge.txt": {
+    "mtime": 1797791797.561016,
+    "seen": 1798412491.6649458,
+    "ast_hash": "77a93b1269ded6ec2bc60887c442ecc3",
+    "semantic_hash": "77a93b1269ded6ec2bc60887c442ecc3"
+  },
+  "trascrizioni/it/045 - Planning Support - The plan.md pattern and how the harness reinforces it.txt": {
+    "mtime": 1797791817.162275,
+    "seen": 1798412491.664948,
+    "ast_hash": "4740b350398bab05dbf64978c21dba15",
+    "semantic_hash": "4740b350398bab05dbf64978c21dba15"
+  },
+  "trascrizioni/it/046 - The Ralph Loop - Intercepting early stops and forcing continuation.txt": {
+    "mtime": 1797791846.107609,
+    "seen": 1798412491.6649497,
+    "ast_hash": "58fee28932c1612b3c83054ba00356c7",
+    "semantic_hash": "58fee28932c1612b3c83054ba00356c7"
+  },
+  "trascrizioni/it/047 - Subagent Spawning - Delegating subtasks with isolated context.txt": {
+    "mtime": 1797791871.2507124,
+    "seen": 1798412491.6649516,
+    "ast_hash": "da8d7023c1c09bbbd34c4b8a17bda8ba",
+    "semantic_hash": "da8d7023c1c09bbbd34c4b8a17bda8ba"
+  },
+  "trascrizioni/it/049 - Why Observability is a Harness Responsibility.txt": {
+    "mtime": 1797791889.2661662,
+    "seen": 1798412491.6649537,
+    "ast_hash": "22982169ff81c40b7d86818a849a3795",
+    "semantic_hash": "22982169ff81c40b7d86818a849a3795"
+  },
+  "trascrizioni/it/050 - Tracing with LangSmith.txt": {
+    "mtime": 1797791902.7875845,
+    "seen": 1798412491.6649554,
+    "ast_hash": "e7e9c740d3e67c07e2f9d0020bed3433",
+    "semantic_hash": "e7e9c740d3e67c07e2f9d0020bed3433"
+  },
+  "trascrizioni/it/051 - Reading Traces from Harness Operations.txt": {
+    "mtime": 1797791919.58887,
+    "seen": 1798412491.6649573,
+    "ast_hash": "27e69b1f716700d1a03357ab71a52b07",
+    "semantic_hash": "27e69b1f716700d1a03357ab71a52b07"
+  },
+  "tests/test_memory.py": {
+    "mtime": 1798732945.7713249,
+    "seen": 1798732969.4751353,
+    "ast_hash": "0bf785d2c2c11776184f1942d2dbfb0f",
+    "semantic_hash": ""
+  },
+  "harness/prompts/session_end_memory.txt": {
+    "mtime": 1798732875.335381,
+    "seen": 1798732969.4752064,
+    "ast_hash": "eab188099249d5cf25024243c3dd0601",
+    "semantic_hash": ""
+  }
+}

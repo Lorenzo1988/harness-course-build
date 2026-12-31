@@ -17,8 +17,9 @@ def response(text=None, command=None):
 
 class AgentTest(unittest.TestCase):
     def setUp(self):
-        # Replace the Docker sandbox so the tests don't need a daemon.
-        for name in ("Sandbox", "set_sandbox"):
+        # Replace the Docker sandbox so the tests don't need a daemon, and
+        # the consolidation step so they never touch the real AGENTS.md.
+        for name in ("Sandbox", "set_sandbox", "_consolidate_memory"):
             patcher = patch.object(agent, name)
             setattr(self, name, patcher.start())
             self.addCleanup(patcher.stop)
@@ -52,6 +53,7 @@ class AgentTest(unittest.TestCase):
         self.assertIn({"role": "system", "content": agent.BUDGET_HIT_MESSAGE}, history)
         self.assertIn({"role": "assistant", "content": "Riepilogo"}, history)
         self.assertIn("Riepilogo", output.getvalue())
+        self._consolidate_memory.assert_called_once_with(history, client, "test")
 
     def test_empty_final_message(self):
         client = Mock()

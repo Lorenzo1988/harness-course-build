@@ -58,6 +58,14 @@ def write(path: str, content: str) -> str:
     """Write content to a file in the workspace, creating it if needed.
     Overwrites the file if it already exists. Returns confirmation with byte count."""
 
+    # AGENTS.md è gestito come memoria: si aggiorna solo con il tool remember,
+    # così una scrittura completa non può cancellarne per errore il contenuto.
+    if path == "AGENTS.md" or path.endswith("/AGENTS.md"):
+        return (
+            "[write] AGENTS.md is memory-managed. Use the `remember` tool "
+            "with a category and entry instead of write()."
+        )
+
     # Step 1: risolve e verifica il percorso del file di destinazione,
     # assicurandosi che si trovi all'interno del workspace.
     target = _resolve_path(path)

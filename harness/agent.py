@@ -13,7 +13,7 @@ from harness.sandbox import Sandbox
 from harness.tools import registry
 from harness.tools.bash import set_sandbox
 
-# The synthetic system message injected when the step budget is exceeded.
+# The synthetic user message injected when the step budget is exceeded.
 # It tells the model why it's being asked to stop and what shape its
 # response should take.
 BUDGET_HIT_MESSAGE = """\
@@ -50,7 +50,7 @@ def _consolidate_memory(messages: list, client, model: str) -> None:
         current_agents_md = load_agents_md()
 
         # Step 2: build the consolidation payload. We reuse the session's
-        # message history but append a fresh system message with the
+        # message history but append a fresh user message with the
         # consolidation prompt + the current AGENTS.md. The model sees
         # everything it needs to produce the rewrite.
         consolidation_context = (
@@ -58,7 +58,7 @@ def _consolidate_memory(messages: list, client, model: str) -> None:
             f"=== Current AGENTS.md ===\n{current_agents_md}\n"
         )
         consolidation_messages = messages + [
-            {"role": "system", "content": consolidation_context},
+            {"role": "user", "content": consolidation_context},
         ]
 
         # Step 3: one model call, no tools. tool_choice="none" forces text
@@ -118,8 +118,8 @@ def run():
 
     try:
         messages = [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "system", "content": load_agents_md()},
+            # One system message only: some chat templates reject a second one.
+            {"role": "system", "content": f"{SYSTEM_PROMPT}\n\n{load_agents_md()}"},
         ]
 
         print("Agent ready. Type 'quit' or 'exit' to leave.\n")
@@ -157,7 +157,7 @@ def run():
                     break
 
                 if step_count >= STEP_BUDGET:
-                    messages.append({"role": "system", "content": BUDGET_HIT_MESSAGE})
+                    messages.append({"role": "user", "content": BUDGET_HIT_MESSAGE})
                     response = client.chat.completions.create(
                         model=model,
                         messages=messages,

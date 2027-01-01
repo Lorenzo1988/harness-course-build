@@ -12,16 +12,16 @@
     "semantic_hash": "50ec31c7c77215ab511d53990bf24f55"
   },
   "harness/agent.py": {
-    "mtime": 1798732876.7092004,
-    "seen": 1798732969.4749165,
-    "ast_hash": "9d15579c960b5d88fe0128124e27215a",
+    "mtime": 1798807530.028685,
+    "seen": 1798807602.3580103,
+    "ast_hash": "d0f356d82055fcd21a9177c4ab87c660",
     "semantic_hash": ""
   },
   "harness/config.py": {
-    "mtime": 1798409198.550259,
-    "seen": 1798412491.664709,
-    "ast_hash": "abe8b9459943fb86b54f1e2c185a0239",
-    "semantic_hash": "abe8b9459943fb86b54f1e2c185a0239"
+    "mtime": 1798809977.9166603,
+    "seen": 1798809990.0636923,
+    "ast_hash": "2554f3190f99d5710ffd2eb7a4664cad",
+    "semantic_hash": ""
   },
   "harness/memory/__init__.py": {
     "mtime": 1798732875.3323827,
@@ -54,10 +54,10 @@
     "semantic_hash": "e43ede2fdd031a2c24a85b2e11dde7aa"
   },
   "harness/tools/__init__.py": {
-    "mtime": 1797792263.4855778,
-    "seen": 1798412491.6647227,
-    "ast_hash": "cb8ac9c9e8fde4c0492e48c7ebef86d4",
-    "semantic_hash": "cb8ac9c9e8fde4c0492e48c7ebef86d4"
+    "mtime": 1798810250.0350122,
+    "seen": 1798810260.8287277,
+    "ast_hash": "b34cc56e453de700e76fb855686f6d02",
+    "semantic_hash": ""
   },
   "harness/tools/bash.py": {
     "mtime": 1798384583.5463078,
@@ -120,9 +120,9 @@
     "semantic_hash": "0df9a50a03f345ee6d654554350ac0ef"
   },
   "harness/prompts/system.txt": {
-    "mtime": 1798732945.7685688,
-    "seen": 1798732969.4752233,
-    "ast_hash": "2f4415b847f4aba46e048c6caa9977af",
+    "mtime": 1798810419.3488708,
+    "seen": 1798810428.8381677,
+    "ast_hash": "4ad0d21a715ad58907d6b127de1f4a3e",
     "semantic_hash": ""
   },
   "notes/02-04-system-prompts.md": {
@@ -168,10 +168,10 @@
     "semantic_hash": "fb0d619e88ab880257f5c20966d7c7a5"
   },
   "requirements.txt": {
-    "mtime": 1798384583.5463078,
-    "seen": 1798412491.664762,
-    "ast_hash": "bdcfac30848819a8e017e8029474c974",
-    "semantic_hash": "bdcfac30848819a8e017e8029474c974"
+    "mtime": 1798810271.3924384,
+    "seen": 1798810428.8381789,
+    "ast_hash": "2a8a15af6d7f0b83cf9506b2f044f6cc",
+    "semantic_hash": ""
   },
   "scripts/verification_scripts.txt": {
     "mtime": 1798382630.0087378,
@@ -765,6 +765,24 @@
     "mtime": 1798732875.335381,
     "seen": 1798732969.4752064,
     "ast_hash": "eab188099249d5cf25024243c3dd0601",
+    "semantic_hash": ""
+  },
+  "notes/06-02-agents-md-infografica.html": {
+    "mtime": 1798735317.4658508,
+    "seen": 1798736460.4396439,
+    "ast_hash": "30567d7dfce8aa323a0dc771c45142fc",
+    "semantic_hash": ""
+  },
+  "backup_pacchetti.txt": {
+    "mtime": 1798809674.6384733,
+    "seen": 1798809990.0637188,
+    "ast_hash": "acd6cf20086257f45c7aed1268738cf0",
+    "semantic_hash": ""
+  },
+  "harness/tools/web_search.py": {
+    "mtime": 1798810445.4963486,
+    "seen": 1798810454.9649587,
+    "ast_hash": "e394796063eb840e28c1f9e77f7854be",
     "semantic_hash": ""
   }
 }

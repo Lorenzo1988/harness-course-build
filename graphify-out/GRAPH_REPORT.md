@@ -1,17 +1,17 @@
-# Graph Report - harness-course-build  (2026-12-31)
+# Graph Report - harness-course-build  (2027-01-01)
 
 ## Corpus Check
-- 26 files · ~274,383 words
+- 27 files · ~277,299 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 5 file(s) not represented in the graph (top: (none) 3, .example 1, .csv 1)
 
 ## Summary
-- 849 nodes · 2102 edges · 32 communities (24 shown, 8 thin omitted)
+- 862 nodes · 2125 edges · 28 communities (22 shown, 6 thin omitted)
 - Extraction: 91% EXTRACTED · 9% INFERRED · 0% AMBIGUOUS · INFERRED: 191 edges (avg confidence: 0.87)
 - Token cost: 1,056,983 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d529cda2`
+- Built from commit: `e5ed7a55`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -23,7 +23,7 @@
 - Claude Code and Gap Mapping
 - Compaction and Offloading
 - System Prompt, Files, Git Lessons
-- Ralph Loop and Subagents
+- 046 - The Ralph Loop - Intercepting early stops and forcing continuation
 - Observability and Tracing
 - Project Setup and Kimi Models
 - Bash Policy and Config Lessons
@@ -32,21 +32,18 @@
 - Git Tools Code
 - Bash Tool Code
 - Tool Registry Code
-- Agent Entry Point Code
+- 035 - The Knowledge Gap Problem
+- Agent Tests
 - Filesystem Tools Code
-- Knowledge Gap Problem
 - Model Selector Code
-- Sandbox Lifecycle Code
-- Docker Sandbox Module
+- Sandbox
 - System Prompt Notes
 - System Prompt Files
-- AGENTS.md Multi-Session Notes
 - Graphify Project Rules
-- Kimi and Model Options
 - Bash Tool Tests
 
 ## God Nodes (most connected - your core abstractions)
-1. `tool()` - 21 edges
+1. `tool()` - 23 edges
 2. `Tools (Component 2)` - 15 edges
 3. `bash Tool` - 15 edges
 4. `run()` - 14 edges
@@ -98,7 +95,7 @@
 - **AGENTS.md Session Memory Flow** — trascrizioni_original_022_injecting_durable_memory_at_session_start_with_agents_md_load_agents_md, trascrizioni_original_022_injecting_durable_memory_at_session_start_with_agents_md_agents_md_durable_memory_file, trascrizioni_original_022_injecting_durable_memory_at_session_start_with_agents_md_multiple_system_messages, trascrizioni_original_022_injecting_durable_memory_at_session_start_with_agents_md_harness_reads_agent_writes, trascrizioni_original_022_injecting_durable_memory_at_session_start_with_agents_md_soft_constraint_prompt_enforced, trascrizioni_original_023_hands_on_task_multi_step_research_and_report_multi_session_resume [INFERRED 0.85]
 - **Cross-Session Persistence** — notes_03_05_multi_session_task_saves_intermediate_work, notes_03_05_multi_session_task_updates_memory_file, notes_03_05_multi_session_task_resumes_correctly, harness_prompts_system_agents_md [INFERRED 0.85]
 
-## Communities (32 total, 8 thin omitted)
+## Communities (28 total, 6 thin omitted)
 
 ### Community 0 - "Six Harness Components"
 Cohesion: 0.05
@@ -128,7 +125,7 @@ Nodes (26): 041 - Implementing Compaction - Detecting thresholds & summarising i
 Cohesion: 0.14
 Nodes (19): 017 - System Prompt as a First Harness Primitive (Italian translation), 020 - Building the File System Abstraction (Italian translation), 021 - Adding Git Support for Versioning (Italian translation), 017 - System Prompt as a First Harness Primitive, Interview Pipeline Skipped-Step Bug, system Role Message, 020 - Building the File System Abstraction, dispatch Method (+11 more)
 
-### Community 7 - "Ralph Loop and Subagents"
+### Community 7 - "046 - The Ralph Loop - Intercepting early stops and forcing continuation"
 Cohesion: 0.13
 Nodes (27): 046 - The Ralph Loop - Intercepting early stops and forcing continuation (Italian translation), 047 - Subagent Spawning - Delegating subtasks with isolated context (Italian translation), 046 - The Ralph Loop - Intercepting early stops and forcing continuation, build_initial_messages, Flask Blog REST API Demo Task, is_goal_met, Last Substantive Input Session State, plan.md (+19 more)
 
@@ -149,70 +146,62 @@ Cohesion: 0.18
 Nodes (10): 044 - The Long-Horizon Challenge (Italian translation), 045 - Planning Support - The plan.md pattern and how the harness reinforces it (Italian translation), 044 - The Long-Horizon Challenge, 045 - Planning Support - The plan.md pattern and how the harness reinforces it, AGENTS.md, plan.md, Planning Guidelines in System Prompt, planning.py Subsystem (+2 more)
 
 ### Community 12 - "Python Dependencies"
-Cohesion: 0.10
-Nodes (20): annotated-types 0.8.0, anyio 4.16.0, certifi 2026.11.20, charset-normalizer 3.5.3, colorama 0.4.6, distro 1.9.0, h11 0.16.0, httpcore 1.0.9 (+12 more)
+Cohesion: 0.08
+Nodes (27): Agent Harness, .env configuration (OpenAI API key), annotated-types 0.8.0, anyio 4.16.0, certifi 2026.11.20, charset-normalizer 3.5.3, colorama 0.4.6, distro 1.9.0 (+19 more)
 
 ### Community 13 - "Git Tools Code"
-Cohesion: 0.18
-Nodes (14): Git Tools Guidance, git_branch(), git_checkout(), git_commit(), git_diff(), git_log(), git_status(), _run_git() (+6 more)
+Cohesion: 0.16
+Nodes (15): Git Tools Guidance, git_branch(), git_checkout(), git_commit(), git_diff(), git_log(), git_status(), _run_git() (+7 more)
 
 ### Community 14 - "Bash Tool Code"
-Cohesion: 0.10
+Cohesion: 0.09
 Nodes (14): bash(), _check_policy(), _combine_output(), _first_token(), _segments(), 04-03 Bash Tool, 60-Second Bash Timeout, Exit Code Surfacing ([bash exit N]) (+6 more)
 
-### Community 16 - "Agent Entry Point Code"
-Cohesion: 0.22
-Nodes (4): run(), set_sandbox(), AgentTest, response()
-
-### Community 18 - "Filesystem Tools Code"
-Cohesion: 0.19
-Nodes (5): delete(), list(), mkdir(), read(), _resolve_path()
-
-### Community 19 - "Knowledge Gap Problem"
+### Community 16 - "035 - The Knowledge Gap Problem"
 Cohesion: 0.37
 Nodes (12): 035 - The Knowledge Gap Problem (Italian translation), 035 - The Knowledge Gap Problem, Action Tools, Catastrophic Forgetting, Closed-Weight Model Ownership, Fine-Tuning, In-Context Learning, Knowledge Gap (+4 more)
 
+### Community 18 - "Filesystem Tools Code"
+Cohesion: 0.14
+Nodes (16): system.txt (Harness System Prompt), AGENTS.md Project Memory, Bash Tool Guidance, Filesystem Tools Guidance, delete(), list(), mkdir(), read() (+8 more)
+
 ### Community 20 - "Model Selector Code"
-Cohesion: 0.17
-Nodes (12): _api_key(), _base_url(), _env_value(), _model_name(), select_model(), Kimi Option, Claude Opus 4.7/4.8, Claude Sonnet 4 (+4 more)
+Cohesion: 0.10
+Nodes (15): _api_key(), _base_url(), _env_value(), _model_name(), select_model(), _format_results(), _TruststoreAdapter, web_search() (+7 more)
+
+### Community 21 - "Sandbox"
+Cohesion: 0.10
+Nodes (3): Sandbox, _shell_quote(), docker
 
 ### Community 23 - "System Prompt Notes"
 Cohesion: 0.29
 Nodes (7): 02-04 System Prompts, Capabilities (system prompt job), Constraints (system prompt job), Identity (system prompt job), messages list, Output Conventions (system prompt job), System Prompt
 
 ### Community 24 - "System Prompt Files"
-Cohesion: 0.15
-Nodes (6): _consolidate_memory(), load_agents_md(), remember(), save_agents_md(), validate_agents_md_structure(), MemoryTest
-
-### Community 25 - "AGENTS.md Multi-Session Notes"
-Cohesion: 0.32
-Nodes (11): system.txt (Harness System Prompt), AGENTS.md Project Memory, Bash Tool Guidance, Filesystem Tools Guidance, write(), 03-05 Multi-Session Task, Git History Document Task, Resumes Correctly Across Sessions (+3 more)
+Cohesion: 0.12
+Nodes (8): _consolidate_memory(), run(), load_agents_md(), remember(), save_agents_md(), validate_agents_md_structure(), set_sandbox(), MemoryTest
 
 ### Community 26 - "Graphify Project Rules"
 Cohesion: 0.43
 Nodes (3): graphify skill, graphify update after code changes, graphify Knowledge Graph (graphify-out/)
 
-### Community 27 - "Kimi and Model Options"
-Cohesion: 0.22
-Nodes (7): Agent Harness, .env configuration (OpenAI API key), httpx, openai, pydantic, python-dotenv, truststore
-
 ## Knowledge Gaps
-- **30 isolated node(s):** `A2A`, `MCP`, `annotated-types 0.8.0`, `anyio 4.16.0`, `certifi 2026.11.20` (+25 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 99 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **8 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **30 isolated node(s):** `A2A`, `MCP`, `.env configuration (OpenAI API key)`, `annotated-types 0.8.0`, `anyio 4.16.0` (+25 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 106 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **6 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `ReAct Loop` connect `Bash Tool and ReAct Loop` to `Agent Entry Point Code`?**
+- **Why does `ReAct Loop` connect `Bash Tool and ReAct Loop` to `System Prompt Files`?**
   _High betweenness centrality (0.034) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `041 - Implementing Compaction - Detecting thresholds & summarising into fresh context` (e.g. with `041 - Implementing Compaction - Detecting thresholds & summarising into fresh context (Italian translation)` and `044 - The Long-Horizon Challenge`) actually correct?**
   _`041 - Implementing Compaction - Detecting thresholds & summarising into fresh context` has 2 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `A2A`, `MCP`, `annotated-types 0.8.0` to the rest of the system?**
+- **What connects `A2A`, `MCP`, `.env configuration (OpenAI API key)` to the rest of the system?**
   _30 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Six Harness Components` be split into smaller, more focused modules?**
   _Cohesion score 0.053728661275831084 - nodes in this community are weakly interconnected._
-- **Why does `046 - The Ralph Loop - Intercepting early stops and forcing continuation` connect `Ralph Loop and Subagents` to `Agent Entry Point Code`?**
+- **Why does `046 - The Ralph Loop - Intercepting early stops and forcing continuation` connect `046 - The Ralph Loop - Intercepting early stops and forcing continuation` to `System Prompt Files`?**
   _High betweenness centrality (0.027) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `042 - Tool Call Offloading - Keeping large outputs out of context without losing them` (e.g. with `042 - Tool Call Offloading - Keeping large outputs out of context without losing them (Italian translation)` and `044 - The Long-Horizon Challenge`) actually correct?**
   _`042 - Tool Call Offloading - Keeping large outputs out of context without losing them` has 2 INFERRED edges - model-reasoned connections that need verification._

@@ -82,3 +82,11 @@ SANDBOX_STARTUP_TIMEOUT: int = 30
 # Attenzione: vengono rimossi tutti i container con questo prefisso, compresi
 # quelli di un'altra sessione dell'harness ancora attiva.
 SANDBOX_CONTAINER_PREFIX: str = "sandbox-agent-harness-"
+
+
+# -- Ricerca web --
+# Numero predefinito di risultati restituiti per ogni ricerca. Il modello può
+# cambiarlo con l'argomento max_results del tool web_search. Cinque è un
+# compromesso: abbastanza contesto per essere utile, senza gonfiare la
+# risposta.
+WEB_SEARCH_MAX_RESULTS: int = 5
